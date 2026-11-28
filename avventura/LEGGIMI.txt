@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.11.0
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.11.1
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -91,3 +91,4 @@ Versioni:
   V.0.9.0  missioni: Dodici Case, missioni a bivi, tornei, Prove degli Inferi
   V.0.10.0 taverne dei 13 regni e conversazioni con i PNG
   V.0.11.0 Difesa a ondate, origini nel diario, Osservatore; tolta la vecchia interfaccia (/app)
+  V.0.11.1 creazione: solo armature libere (quelle già portate le rifiutava il server)

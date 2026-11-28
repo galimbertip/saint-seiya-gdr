@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.11.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.11.1";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -1742,6 +1742,9 @@ async function caricaListeCreazione() {
   try {
     CR.lista = await api("/characters");                 // una chiamata alla volta: il server usa SQLite
     CR.armature = await api("/armors?player_level=1");
+    // solo le armature libere: quelle già portate da un altro personaggio il server le rifiuta
+    const prese = new Set((await api("/roster")).filter(r => r.claimed_by_knight_id).map(r => r.armor_name));
+    CR.armature = CR.armature.filter(a => !prese.has(a.name));
     if (!CR.origini.length) {
       const geo = await api("/geo-origins");
       for (const regioni of Object.values(geo)) for (const r of Object.values(regioni)) for (const p of r.countries) CR.origini.push({ paese: p, elemento: r.element });
