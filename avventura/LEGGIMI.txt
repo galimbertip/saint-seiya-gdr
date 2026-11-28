@@ -5,7 +5,8 @@ Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.p
         mostra una fascia di 288 righe scelta con il campo "taglio" in dati_scene.js.
 Personaggi: assets/personaggi/<sesso>_<tenuta>, prodotti da strumenti/grafiche/corpi.py
         (pose in strumenti/grafiche/dati/pose.json). Il protagonista usa M_T1_tunica (civile)
-        e M_T2_bronze ricolorato (Pegaso). Per ora è calvo: i capelli arrivano col prossimo passo.
+        e M_T2_bronze ricolorato (Pegaso); testa con capelli da assets/personaggi/capelli
+        (strumenti/grafiche/capelli.py), montata sul collo nelle pose a testa dritta.
 
 Avvio:   ./avvia_avventura.sh      poi apri l'indirizzo mostrato (porta 8001)
 

@@ -94,7 +94,12 @@
     19,
     1
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    18,
+    23
+   ],
+   "senza_testa": "A_01_idle_st.png"
   },
   {
    "file": "A_02_cammina_1.png",
@@ -111,7 +116,12 @@
     34,
     2
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    34,
+    23
+   ],
+   "senza_testa": "A_02_cammina_1_st.png"
   },
   {
    "file": "A_03_cammina_2.png",
@@ -128,7 +138,12 @@
     13,
     2
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    12,
+    24
+   ],
+   "senza_testa": "A_03_cammina_2_st.png"
   },
   {
    "file": "A_04_cammina_3.png",
@@ -145,7 +160,12 @@
     31,
     2
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    30,
+    23
+   ],
+   "senza_testa": "A_04_cammina_3_st.png"
   },
   {
    "file": "A_05_cammina_4.png",
@@ -162,7 +182,12 @@
     32,
     2
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    28,
+    25
+   ],
+   "senza_testa": "A_05_cammina_4_st.png"
   },
   {
    "file": "A_06_cammina_5.png",
@@ -179,7 +204,12 @@
     31,
     1
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    28,
+    24
+   ],
+   "senza_testa": "A_06_cammina_5_st.png"
   },
   {
    "file": "A_07_pugno.png",
@@ -196,7 +226,12 @@
     41,
     1
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    41,
+    22
+   ],
+   "senza_testa": "A_07_pugno_st.png"
   },
   {
    "file": "A_08_parata.png",
@@ -213,7 +248,12 @@
     26,
     1
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    28,
+    20
+   ],
+   "senza_testa": "A_08_parata_st.png"
   },
   {
    "file": "A_09_cosmo.png",
@@ -230,7 +270,12 @@
     33,
     1
    ],
-   "sorgente": "corpo_A_F_T1_tunica.png"
+   "sorgente": "corpo_A_F_T1_tunica.png",
+   "collo": [
+    31,
+    22
+   ],
+   "senza_testa": "A_09_cosmo_st.png"
   },
   {
    "file": "B_01_fronte_idle.png",
@@ -247,7 +292,12 @@
     20,
     1
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    20,
+    21
+   ],
+   "senza_testa": "B_01_fronte_idle_st.png"
   },
   {
    "file": "B_02_fronte_cammina_1.png",
@@ -264,7 +314,12 @@
     34,
     2
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    34,
+    23
+   ],
+   "senza_testa": "B_02_fronte_cammina_1_st.png"
   },
   {
    "file": "B_03_fronte_cammina_2.png",
@@ -281,7 +336,12 @@
     13,
     2
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    12,
+    24
+   ],
+   "senza_testa": "B_03_fronte_cammina_2_st.png"
   },
   {
    "file": "B_04_fronte_cammina_3.png",
@@ -298,7 +358,12 @@
     31,
     2
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    27,
+    24
+   ],
+   "senza_testa": "B_04_fronte_cammina_3_st.png"
   },
   {
    "file": "B_05_fronte_cammina_4.png",
@@ -315,7 +380,12 @@
     32,
     2
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    28,
+    25
+   ],
+   "senza_testa": "B_05_fronte_cammina_4_st.png"
   },
   {
    "file": "B_06_retro_idle.png",
@@ -332,7 +402,12 @@
     21,
     2
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    21,
+    23
+   ],
+   "senza_testa": "B_06_retro_idle_st.png"
   },
   {
    "file": "B_07_retro_cammina_1.png",
@@ -349,7 +424,12 @@
     40,
     1
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    40,
+    21
+   ],
+   "senza_testa": "B_07_retro_cammina_1_st.png"
   },
   {
    "file": "B_08_retro_cammina_2.png",
@@ -366,7 +446,12 @@
     21,
     2
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    22,
+    23
+   ],
+   "senza_testa": "B_08_retro_cammina_2_st.png"
   },
   {
    "file": "B_09_retro_cammina_3.png",
@@ -383,7 +468,12 @@
     30,
     1
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    30,
+    20
+   ],
+   "senza_testa": "B_09_retro_cammina_3_st.png"
   },
   {
    "file": "B_10_retro_cammina_4.png",
@@ -400,7 +490,12 @@
     33,
     1
    ],
-   "sorgente": "corpo_B_F_T1_tunica.png"
+   "sorgente": "corpo_B_F_T1_tunica.png",
+   "collo": [
+    32,
+    23
+   ],
+   "senza_testa": "B_10_retro_cammina_4_st.png"
   },
   {
    "file": "C_01_cammina_extra.png",
@@ -417,7 +512,12 @@
     25,
     1
    ],
-   "sorgente": "corpo_C_F_T1_tunica.png"
+   "sorgente": "corpo_C_F_T1_tunica.png",
+   "collo": [
+    24,
+    23
+   ],
+   "senza_testa": "C_01_cammina_extra_st.png"
   },
   {
    "file": "C_02_colpito.png",
@@ -468,7 +568,12 @@
     55,
     1
    ],
-   "sorgente": "corpo_C_F_T1_tunica.png"
+   "sorgente": "corpo_C_F_T1_tunica.png",
+   "collo": [
+    52,
+    22
+   ],
+   "senza_testa": "C_04_in_ginocchio_st.png"
   },
   {
    "file": "C_05_raccogli.png",
@@ -519,7 +624,12 @@
     26,
     1
    ],
-   "sorgente": "corpo_C_F_T1_tunica.png"
+   "sorgente": "corpo_C_F_T1_tunica.png",
+   "collo": [
+    28,
+    21
+   ],
+   "senza_testa": "C_07_parla_st.png"
   },
   {
    "file": "C_08_vittoria.png",
@@ -536,7 +646,12 @@
     54,
     2
    ],
-   "sorgente": "corpo_C_F_T1_tunica.png"
+   "sorgente": "corpo_C_F_T1_tunica.png",
+   "collo": [
+    55,
+    23
+   ],
+   "senza_testa": "C_08_vittoria_st.png"
   }
  ]
 }

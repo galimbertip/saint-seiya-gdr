@@ -1,0 +1,828 @@
+{
+ "palette": [
+  {
+   "rgb": "#010000",
+   "materiale": "contorno"
+  },
+  {
+   "rgb": "#9f4b2d",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#d37746",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#da8250",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#f1b495",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#020000",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#2b0d0a",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#411f19",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#69301e",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#f9e7d5",
+   "materiale": "occhi"
+  }
+ ],
+ "stili": [
+  {
+   "id": "F_caschetto",
+   "sesso": "F",
+   "sorgente": "capelli_F_1.png#1",
+   "viste": {
+    "lato": {
+     "file": "F_caschetto_lato.png",
+     "w": 19,
+     "h": 20,
+     "collo": [
+      9,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "F_caschetto_fronte.png",
+     "w": 20,
+     "h": 20,
+     "collo": [
+      10,
+      19
+     ]
+    },
+    "retro": {
+     "file": "F_caschetto_retro.png",
+     "w": 20,
+     "h": 20,
+     "collo": [
+      10,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_coda_alta",
+   "sesso": "F",
+   "sorgente": "capelli_F_1.png#9",
+   "viste": {
+    "lato": {
+     "file": "F_coda_alta_lato.png",
+     "w": 21,
+     "h": 20,
+     "collo": [
+      11,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "F_coda_alta_fronte.png",
+     "w": 17,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    },
+    "retro": {
+     "file": "F_coda_alta_retro.png",
+     "w": 16,
+     "h": 19,
+     "collo": [
+      8,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_lunghi_sciolti",
+   "sesso": "F",
+   "sorgente": "capelli_F_1.png#17",
+   "viste": {
+    "lato": {
+     "file": "F_lunghi_sciolti_lato.png",
+     "w": 20,
+     "h": 20,
+     "collo": [
+      10,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "F_lunghi_sciolti_fronte.png",
+     "w": 21,
+     "h": 20,
+     "collo": [
+      10,
+      19
+     ]
+    },
+    "retro": {
+     "file": "F_lunghi_sciolti_retro.png",
+     "w": 19,
+     "h": 20,
+     "collo": [
+      9,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_treccia",
+   "sesso": "F",
+   "sorgente": "capelli_F_1.png#25",
+   "viste": {
+    "lato": {
+     "file": "F_treccia_lato.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "F_treccia_fronte.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    },
+    "retro": {
+     "file": "F_treccia_retro.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_ricci",
+   "sesso": "F",
+   "sorgente": "capelli_F_1.png#33",
+   "viste": {
+    "lato": {
+     "file": "F_ricci_lato.png",
+     "w": 19,
+     "h": 19,
+     "collo": [
+      9,
+      18
+     ]
+    },
+    "fronte": {
+     "file": "F_ricci_fronte.png",
+     "w": 21,
+     "h": 19,
+     "collo": [
+      10,
+      18
+     ]
+    },
+    "retro": {
+     "file": "F_ricci_retro.png",
+     "w": 21,
+     "h": 19,
+     "collo": [
+      10,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_corti",
+   "sesso": "F",
+   "sorgente": "capelli_F_1.png#41",
+   "viste": {
+    "lato": {
+     "file": "F_corti_lato.png",
+     "w": 19,
+     "h": 19,
+     "collo": [
+      9,
+      18
+     ]
+    },
+    "fronte": {
+     "file": "F_corti_fronte.png",
+     "w": 19,
+     "h": 18,
+     "collo": [
+      9,
+      17
+     ]
+    },
+    "retro": {
+     "file": "F_corti_retro.png",
+     "w": 19,
+     "h": 19,
+     "collo": [
+      9,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_chignon",
+   "sesso": "F",
+   "sorgente": "capelli_F_2.png#1",
+   "viste": {
+    "lato": {
+     "file": "F_chignon_lato.png",
+     "w": 19,
+     "h": 19,
+     "collo": [
+      10,
+      18
+     ]
+    },
+    "fronte": {
+     "file": "F_chignon_fronte.png",
+     "w": 18,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    },
+    "retro": {
+     "file": "F_chignon_retro.png",
+     "w": 18,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_due_trecce",
+   "sesso": "F",
+   "sorgente": "capelli_F_2.png#10",
+   "viste": {
+    "lato": {
+     "file": "F_due_trecce_lato.png",
+     "w": 17,
+     "h": 21,
+     "collo": [
+      2,
+      20
+     ]
+    },
+    "fronte": {
+     "file": "F_due_trecce_fronte.png",
+     "w": 16,
+     "h": 21,
+     "collo": [
+      7,
+      20
+     ]
+    },
+    "retro": {
+     "file": "F_due_trecce_retro.png",
+     "w": 15,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_mossi",
+   "sesso": "F",
+   "sorgente": "capelli_F_2.png#19",
+   "viste": {
+    "lato": {
+     "file": "F_mossi_lato.png",
+     "w": 20,
+     "h": 20,
+     "collo": [
+      10,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "F_mossi_fronte.png",
+     "w": 20,
+     "h": 19,
+     "collo": [
+      10,
+      18
+     ]
+    },
+    "retro": {
+     "file": "F_mossi_retro.png",
+     "w": 20,
+     "h": 20,
+     "collo": [
+      10,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_coda_laterale",
+   "sesso": "F",
+   "sorgente": "capelli_F_2.png#28",
+   "viste": {
+    "lato": {
+     "file": "F_coda_laterale_lato.png",
+     "w": 22,
+     "h": 20,
+     "collo": [
+      12,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "F_coda_laterale_fronte.png",
+     "w": 16,
+     "h": 19,
+     "collo": [
+      8,
+      18
+     ]
+    },
+    "retro": {
+     "file": "F_coda_laterale_retro.png",
+     "w": 15,
+     "h": 20,
+     "collo": [
+      4,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_raccolti",
+   "sesso": "F",
+   "sorgente": "capelli_F_2.png#37",
+   "viste": {
+    "lato": {
+     "file": "F_raccolti_lato.png",
+     "w": 19,
+     "h": 19,
+     "collo": [
+      10,
+      18
+     ]
+    },
+    "fronte": {
+     "file": "F_raccolti_fronte.png",
+     "w": 14,
+     "h": 20,
+     "collo": [
+      6,
+      19
+     ]
+    },
+    "retro": {
+     "file": "F_raccolti_retro.png",
+     "w": 14,
+     "h": 20,
+     "collo": [
+      6,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "F_lunghissimi",
+   "sesso": "F",
+   "sorgente": "capelli_F_2.png#46",
+   "viste": {
+    "lato": {
+     "file": "F_lunghissimi_lato.png",
+     "w": 20,
+     "h": 22,
+     "collo": [
+      2,
+      21
+     ]
+    },
+    "fronte": {
+     "file": "F_lunghissimi_fronte.png",
+     "w": 18,
+     "h": 22,
+     "collo": [
+      8,
+      21
+     ]
+    },
+    "retro": {
+     "file": "F_lunghissimi_retro.png",
+     "w": 17,
+     "h": 22,
+     "collo": [
+      8,
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_corto_spinato",
+   "sesso": "M",
+   "sorgente": "capelli_M_1.png#1",
+   "viste": {
+    "lato": {
+     "file": "M_corto_spinato_lato.png",
+     "w": 18,
+     "h": 21,
+     "collo": [
+      9,
+      20
+     ]
+    },
+    "fronte": {
+     "file": "M_corto_spinato_fronte.png",
+     "w": 17,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    },
+    "retro": {
+     "file": "M_corto_spinato_retro.png",
+     "w": 17,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_corto_liscio",
+   "sesso": "M",
+   "sorgente": "capelli_M_1.png#11",
+   "viste": {
+    "lato": {
+     "file": "M_corto_liscio_lato.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      6,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "M_corto_liscio_fronte.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    },
+    "retro": {
+     "file": "M_corto_liscio_retro.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_all_indietro",
+   "sesso": "M",
+   "sorgente": "capelli_M_1.png#21",
+   "viste": {
+    "lato": {
+     "file": "M_all_indietro_lato.png",
+     "w": 17,
+     "h": 20,
+     "collo": [
+      6,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "M_all_indietro_fronte.png",
+     "w": 15,
+     "h": 20,
+     "collo": [
+      7,
+      19
+     ]
+    },
+    "retro": {
+     "file": "M_all_indietro_retro.png",
+     "w": 15,
+     "h": 20,
+     "collo": [
+      7,
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_coda_bassa",
+   "sesso": "M",
+   "sorgente": "capelli_M_1.png#31",
+   "viste": {
+    "lato": {
+     "file": "M_coda_bassa_lato.png",
+     "w": 20,
+     "h": 20,
+     "collo": [
+      9,
+      19
+     ]
+    },
+    "fronte": {
+     "file": "M_coda_bassa_fronte.png",
+     "w": 16,
+     "h": 20,
+     "collo": [
+      8,
+      19
+     ]
+    },
+    "retro": {
+     "file": "M_coda_bassa_retro.png",
+     "w": 16,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_rasato",
+   "sesso": "M",
+   "sorgente": "capelli_M_1.png#41",
+   "viste": {
+    "lato": {
+     "file": "M_rasato_lato.png",
+     "w": 17,
+     "h": 19,
+     "collo": [
+      6,
+      18
+     ]
+    },
+    "fronte": {
+     "file": "M_rasato_fronte.png",
+     "w": 16,
+     "h": 19,
+     "collo": [
+      8,
+      18
+     ]
+    },
+    "retro": {
+     "file": "M_rasato_retro.png",
+     "w": 16,
+     "h": 19,
+     "collo": [
+      8,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_lunghi",
+   "sesso": "M",
+   "sorgente": "capelli_M_1.png#51",
+   "viste": {
+    "lato": {
+     "file": "M_lunghi_lato.png",
+     "w": 18,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    },
+    "fronte": {
+     "file": "M_lunghi_fronte.png",
+     "w": 16,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    },
+    "retro": {
+     "file": "M_lunghi_retro.png",
+     "w": 16,
+     "h": 21,
+     "collo": [
+      8,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_ricci",
+   "sesso": "M",
+   "sorgente": "capelli_M_2.png#1",
+   "viste": {
+    "lato": {
+     "file": "M_ricci_lato.png",
+     "w": 22,
+     "h": 24,
+     "collo": [
+      10,
+      23
+     ]
+    },
+    "fronte": {
+     "file": "M_ricci_fronte.png",
+     "w": 22,
+     "h": 24,
+     "collo": [
+      10,
+      23
+     ]
+    },
+    "retro": {
+     "file": "M_ricci_retro.png",
+     "w": 22,
+     "h": 23,
+     "collo": [
+      10,
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_corti_barba_corta",
+   "sesso": "M",
+   "sorgente": "capelli_M_2.png#8",
+   "viste": {
+    "lato": {
+     "file": "M_corti_barba_corta_lato.png",
+     "w": 19,
+     "h": 22,
+     "collo": [
+      8,
+      21
+     ]
+    },
+    "fronte": {
+     "file": "M_corti_barba_corta_fronte.png",
+     "w": 20,
+     "h": 22,
+     "collo": [
+      10,
+      21
+     ]
+    },
+    "retro": {
+     "file": "M_corti_barba_corta_retro.png",
+     "w": 20,
+     "h": 21,
+     "collo": [
+      10,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_lunghi_barba_folta",
+   "sesso": "M",
+   "sorgente": "capelli_M_2.png#15",
+   "viste": {
+    "lato": {
+     "file": "M_lunghi_barba_folta_lato.png",
+     "w": 21,
+     "h": 22,
+     "collo": [
+      10,
+      21
+     ]
+    },
+    "fronte": {
+     "file": "M_lunghi_barba_folta_fronte.png",
+     "w": 23,
+     "h": 22,
+     "collo": [
+      11,
+      21
+     ]
+    },
+    "retro": {
+     "file": "M_lunghi_barba_folta_retro.png",
+     "w": 23,
+     "h": 22,
+     "collo": [
+      11,
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_codino_alto",
+   "sesso": "M",
+   "sorgente": "capelli_M_2.png#18",
+   "viste": {
+    "lato": {
+     "file": "M_codino_alto_lato.png",
+     "w": 21,
+     "h": 22,
+     "collo": [
+      9,
+      21
+     ]
+    },
+    "fronte": {
+     "file": "M_codino_alto_fronte.png",
+     "w": 20,
+     "h": 25,
+     "collo": [
+      10,
+      24
+     ]
+    },
+    "retro": {
+     "file": "M_codino_alto_retro.png",
+     "w": 20,
+     "h": 24,
+     "collo": [
+      10,
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "M_barba_corta",
+   "sesso": "M",
+   "sorgente": "capelli_M_2.png#25",
+   "viste": {
+    "lato": {
+     "file": "M_barba_corta_lato.png",
+     "w": 19,
+     "h": 21,
+     "collo": [
+      7,
+      20
+     ]
+    },
+    "fronte": {
+     "file": "M_barba_corta_fronte.png",
+     "w": 20,
+     "h": 21,
+     "collo": [
+      10,
+      20
+     ]
+    },
+    "retro": {
+     "file": "M_barba_corta_retro.png",
+     "w": 20,
+     "h": 21,
+     "collo": [
+      10,
+      20
+     ]
+    }
+   }
+  }
+ ]
+}

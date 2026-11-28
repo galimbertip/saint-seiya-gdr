@@ -31,6 +31,9 @@ const COSTUMI = {
   civile: { gruppo: "M_T1_tunica", tinte: {} },
   pegaso: { gruppo: "M_T2_bronze", tinte: { metallo: "#dfe8f6" } }
 };
+// Aspetto del protagonista: acconciatura (assets/personaggi/capelli, strumenti/grafiche/capelli.py)
+// e tinta dei capelli (null = colore originale). Sarà scelto nella creazione del personaggio.
+const ASPETTO = { capelli: "M_corto_spinato", tintaCapelli: null };
 const SALVA_CHIAVE = "ss_proto2";   // nuova chiave: le posizioni del vecchio 320x180 non valgono più
 
 // ---------- stato ----------
@@ -121,22 +124,47 @@ function posePerNome(frames) {
     vittoria: idx("vittoria"), ko: idx("a_terra"), colpito: idx("colpito")
   };
 }
-async function caricaCostume(nome) {
+// vista della testa per un fotogramma: dal nome della posa
+const vistaTesta = posa => posa.startsWith("fronte") ? "fronte" : posa.startsWith("retro") ? "retro" : "lato";
+const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+// Teste con capelli per un costume: la pelle della testa prende le sfumature della pelle
+// del corpo (abbinate per luminosità), così collo e volto hanno lo stesso tono.
+async function caricaTeste(atCapelli, palCorpo, mappaCorpo) {
+  const stile = atCapelli.stili.find(s => s.id === ASPETTO.capelli);
+  if (!stile) throw new Error("acconciatura sconosciuta: " + ASPETTO.capelli);
+  const tono = c => mappaCorpo.get(c.join(",")) || c;
+  const pc = palCorpo.filter(p => p.materiale === "pelle").map(p => tono(hexRgb(p.rgb))).sort((a, b) => lum(a) - lum(b));
+  const pt = atCapelli.palette.filter(p => p.materiale === "pelle").map(p => hexRgb(p.rgb)).sort((a, b) => lum(a) - lum(b));
+  const mappa = ASPETTO.tintaCapelli ? mappaTinte(atCapelli.palette, { capelli: ASPETTO.tintaCapelli }) : new Map();
+  if (pc.length) pt.forEach((c, i) => mappa.set(c.join(","), pc[Math.round(i * (pc.length - 1) / Math.max(1, pt.length - 1))]));
+  const teste = {};
+  for (const [vista, v] of Object.entries(stile.viste)) {
+    const img = await carica("assets/personaggi/capelli/" + v.file);
+    teste[vista] = { img: ricolora(img, mappa), w: v.w, h: v.h, collo: v.collo };
+  }
+  return teste;
+}
+async function caricaCostume(nome, atCapelli) {
   const cfg = COSTUMI[nome], base = `assets/personaggi/${cfg.gruppo}/`;
   const at = await fetch(base + "atlante.json").then(r => r.json());
   const mappa = mappaTinte(at.palette, cfg.tinte);
-  const frames = await Promise.all(at.frames.map(f => carica(base + f.file)
-    .then(img => ({ img: ricolora(img, mappa), w: f.w, h: f.h, pivot: f.pivot, testa: f.testa, posa: f.posa }))));
+  const frames = await Promise.all(at.frames.map(async f => ({
+    img: ricolora(await carica(base + f.file), mappa),
+    st: f.senza_testa ? ricolora(await carica(base + f.senza_testa), mappa) : null,
+    w: f.w, h: f.h, pivot: f.pivot, testa: f.testa, collo: f.collo || null, posa: f.posa
+  })));
   const pose = posePerNome(frames);
   if (!pose.fermo.length) throw new Error(`${cfg.gruppo}: manca la posa idle`);
-  IMG.sprite[nome] = { pose, frames, fattore: ALT_RIF / frames[pose.fermo[0]].h };
+  const teste = await caricaTeste(atCapelli, at.palette, mappa);
+  IMG.sprite[nome] = { pose, frames, teste, fattore: ALT_RIF / frames[pose.fermo[0]].h };
 }
 async function caricaTutto() {
   disegnaCaricamento("Caricamento…");
   try { await document.fonts.load(FONT); } catch (e) {}
   const lavori = [];
   for (const sc of Object.values(MONDO)) lavori.push(carica("assets/scene/" + sc.img).then(i => IMG.scene[sc.id] = i));
-  for (const nome of Object.keys(COSTUMI)) lavori.push(caricaCostume(nome));
+  const atCapelli = await fetch("assets/personaggi/capelli/atlante.json").then(r => r.json());
+  for (const nome of Object.keys(COSTUMI)) lavori.push(caricaCostume(nome, atCapelli));
   await Promise.all(lavori);
 }
 function ui() { ctx.setTransform(U, 0, 0, U, 0, 0); }
@@ -413,7 +441,17 @@ function disegnaSprite() {
   ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath();
   ctx.ellipse(Math.round(S.px), Math.round(S.py), ALT_RIF * 0.15 * s / set.fattore + 3, ALT_RIF * 0.035 * s / set.fattore + 1, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(Math.round(S.px), Math.round(S.py)); ctx.scale(S.verso, 1);
-  ctx.drawImage(f.img, -Math.round(f.pivot[0] * s), -dh, dw, dh); ctx.restore();
+  const x0 = -Math.round(f.pivot[0] * s), y0 = -dh;
+  const t = f.collo && f.st && set.teste[vistaTesta(f.posa)];
+  if (t) {
+    // corpo senza testa + testa con capelli agganciata al collo (1 px sotto, per coprire la giuntura)
+    ctx.drawImage(f.st, x0, y0, dw, dh);
+    ctx.drawImage(t.img, x0 + Math.round((f.collo[0] - t.collo[0]) * s), y0 + Math.round((f.collo[1] + 1 - t.collo[1]) * s),
+                  Math.round(t.w * s), Math.round(t.h * s));
+  } else {
+    ctx.drawImage(f.img, x0, y0, dw, dh);
+  }
+  ctx.restore();
 }
 function disegnaDebug() {
   ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 1; ctx.beginPath();

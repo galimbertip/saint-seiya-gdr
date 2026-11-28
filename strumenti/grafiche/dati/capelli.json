@@ -1,0 +1,19 @@
+{
+ "_nota": "Per ogni foglio capelli: acconciature come [lato, fronte, retro] = indici 1-based delle teste in ordine di lettura (righe, poi da sinistra). Scelti a vista dai fogli numerati; le altre teste sono varianti o viste sbagliate e non si usano.",
+ "capelli_M_1": {
+  "corto_spinato": [1, 2, 3], "corto_liscio": [11, 12, 13], "all_indietro": [21, 22, 23],
+  "coda_bassa": [31, 32, 33], "rasato": [41, 42, 43], "lunghi": [51, 52, 53]
+ },
+ "capelli_M_2": {
+  "ricci": [1, 2, 3], "corti_barba_corta": [8, 9, 10], "lunghi_barba_folta": [15, 16, 17],
+  "codino_alto": [18, 19, 20], "barba_corta": [25, 26, 27]
+ },
+ "capelli_F_1": {
+  "caschetto": [1, 2, 3], "coda_alta": [9, 10, 11], "lunghi_sciolti": [17, 18, 19],
+  "treccia": [25, 26, 27], "ricci": [33, 34, 35], "corti": [41, 42, 43]
+ },
+ "capelli_F_2": {
+  "chignon": [1, 2, 3], "due_trecce": [10, 11, 12], "mossi": [19, 20, 21],
+  "coda_laterale": [28, 29, 30], "raccolti": [37, 38, 39], "lunghissimi": [46, 47, 48]
+ }
+}

@@ -94,7 +94,12 @@
     37,
     1
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    38,
+    21
+   ],
+   "senza_testa": "A_01_idle_st.png"
   },
   {
    "file": "A_02_cammina_1.png",
@@ -111,7 +116,12 @@
     39,
     2
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    41,
+    22
+   ],
+   "senza_testa": "A_02_cammina_1_st.png"
   },
   {
    "file": "A_03_cammina_2.png",
@@ -128,7 +138,12 @@
     40,
     2
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    42,
+    22
+   ],
+   "senza_testa": "A_03_cammina_2_st.png"
   },
   {
    "file": "A_04_cammina_3.png",
@@ -145,7 +160,12 @@
     41,
     2
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    43,
+    22
+   ],
+   "senza_testa": "A_04_cammina_3_st.png"
   },
   {
    "file": "A_05_cammina_4.png",
@@ -162,7 +182,12 @@
     40,
     2
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    42,
+    20
+   ],
+   "senza_testa": "A_05_cammina_4_st.png"
   },
   {
    "file": "A_06_cammina_5.png",
@@ -179,7 +204,12 @@
     38,
     2
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    39,
+    22
+   ],
+   "senza_testa": "A_06_cammina_5_st.png"
   },
   {
    "file": "A_07_cammina_6.png",
@@ -196,7 +226,12 @@
     39,
     1
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    40,
+    21
+   ],
+   "senza_testa": "A_07_cammina_6_st.png"
   },
   {
    "file": "A_08_pugno.png",
@@ -213,7 +248,12 @@
     41,
     2
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    40,
+    22
+   ],
+   "senza_testa": "A_08_pugno_st.png"
   },
   {
    "file": "A_09_parata.png",
@@ -230,7 +270,12 @@
     48,
     4
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    48,
+    24
+   ],
+   "senza_testa": "A_09_parata_st.png"
   },
   {
    "file": "A_10_cosmo.png",
@@ -247,7 +292,12 @@
     64,
     6
    ],
-   "sorgente": "corpo_A_F_T7_divina.png"
+   "sorgente": "corpo_A_F_T7_divina.png",
+   "collo": [
+    64,
+    26
+   ],
+   "senza_testa": "A_10_cosmo_st.png"
   },
   {
    "file": "B_01_fronte_idle.png",
@@ -264,7 +314,12 @@
     37,
     0
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    36,
+    22
+   ],
+   "senza_testa": "B_01_fronte_idle_st.png"
   },
   {
    "file": "B_02_fronte_cammina_1.png",
@@ -281,7 +336,12 @@
     40,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    42,
+    21
+   ],
+   "senza_testa": "B_02_fronte_cammina_1_st.png"
   },
   {
    "file": "B_03_fronte_cammina_2.png",
@@ -298,7 +358,12 @@
     39,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    40,
+    22
+   ],
+   "senza_testa": "B_03_fronte_cammina_2_st.png"
   },
   {
    "file": "B_04_fronte_cammina_3.png",
@@ -315,7 +380,12 @@
     37,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    37,
+    21
+   ],
+   "senza_testa": "B_04_fronte_cammina_3_st.png"
   },
   {
    "file": "B_05_fronte_cammina_4.png",
@@ -332,7 +402,12 @@
     40,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    40,
+    21
+   ],
+   "senza_testa": "B_05_fronte_cammina_4_st.png"
   },
   {
    "file": "B_06_retro_idle.png",
@@ -349,7 +424,12 @@
     35,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    36,
+    21
+   ],
+   "senza_testa": "B_06_retro_idle_st.png"
   },
   {
    "file": "B_07_retro_cammina_1.png",
@@ -366,7 +446,12 @@
     39,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    40,
+    21
+   ],
+   "senza_testa": "B_07_retro_cammina_1_st.png"
   },
   {
    "file": "B_08_retro_cammina_2.png",
@@ -383,7 +468,12 @@
     41,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    41,
+    21
+   ],
+   "senza_testa": "B_08_retro_cammina_2_st.png"
   },
   {
    "file": "B_09_retro_cammina_3.png",
@@ -400,7 +490,12 @@
     43,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    43,
+    22
+   ],
+   "senza_testa": "B_09_retro_cammina_3_st.png"
   },
   {
    "file": "B_10_retro_cammina_4.png",
@@ -417,7 +512,12 @@
     39,
     1
    ],
-   "sorgente": "corpo_B_F_T7_divina.png"
+   "sorgente": "corpo_B_F_T7_divina.png",
+   "collo": [
+    40,
+    21
+   ],
+   "senza_testa": "B_10_retro_cammina_4_st.png"
   },
   {
    "file": "C_01_cammina_extra.png",
@@ -502,7 +602,12 @@
     62,
     14
    ],
-   "sorgente": "corpo_C_F_T7_divina.png"
+   "sorgente": "corpo_C_F_T7_divina.png",
+   "collo": [
+    59,
+    34
+   ],
+   "senza_testa": "C_05_in_ginocchio_st.png"
   },
   {
    "file": "C_06_raccogli.png",
@@ -553,7 +658,12 @@
     41,
     1
    ],
-   "sorgente": "corpo_C_F_T7_divina.png"
+   "sorgente": "corpo_C_F_T7_divina.png",
+   "collo": [
+    42,
+    21
+   ],
+   "senza_testa": "C_08_usa_st.png"
   },
   {
    "file": "C_09_parla.png",
@@ -570,7 +680,12 @@
     48,
     4
    ],
-   "sorgente": "corpo_C_F_T7_divina.png"
+   "sorgente": "corpo_C_F_T7_divina.png",
+   "collo": [
+    48,
+    24
+   ],
+   "senza_testa": "C_09_parla_st.png"
   },
   {
    "file": "C_10_vittoria.png",
