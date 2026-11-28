@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.6.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.7.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -382,6 +382,7 @@ const EFFETTI = {
   },
   __sfida__() {
     if (S.pg) {
+      if (soldato()) { parla("L'arena è per i Cavalieri. Io servo il Santuario in altro modo."); return; }
       if (!S.pg.is_knight) { parla("L'arena non è per gli Apprendisti. Prima devo superare la Prova Finale."); return; }
       if (S.pg.mission_id) { parla("Sono in missione: l'arena dovrà aspettare."); return; }
       sfidaArena(); return;
@@ -394,7 +395,13 @@ const EFFETTI = {
   // con il gioco vero: Apprendista -> tappe del maestro; Cavaliere -> programma settimanale
   __allenamento__() {
     apriModale({ titolo: "CENTRO ALLENAMENTO", testo: "", bottoni: [] });
-    inModale(async () => { await aggiornaPG(); S.pg.is_knight ? apriAllenamento() : await apriPercorso(); });
+    inModale(async () => { await aggiornaPG(); S.pg.is_knight ? apriAllenamento() : soldato() ? await apriServizio() : await apriPercorso(); });
+  },
+  __meditazione__() { if (!S.pg) { parla("Non oso."); return; } apriMeditazione(); },
+  __diario__() { if (!S.pg) { parla("Per ora non ho niente da scrivere."); return; } apriDiario(); },
+  __gerarchia__() {
+    if (!S.pg) { parla("Non mi permetterei mai di sedermi lì."); return; }
+    apriModale({ titolo: "GERARCHIA", testo: "", bottoni: [] }); inModale(() => apriGerarchia());
   }
 };
 
@@ -724,6 +731,7 @@ function disegnaModale() {
   m.pagina = Math.min(m.pagina, pagine - 1);
   linee.slice(m.pagina * righeTesto, (m.pagina + 1) * righeTesto).forEach((r, i) => testo(r, 18, 25 + i * 8, COL.testo));
   MOD.bottoni = [];
+  if (m.disegna) m.disegna();
   const bott = (x, y, label, fai, colore) => {
     const w = Math.round(ctx.measureText(label).width) + 10, b = { x, y, w, h: 12, fai };
     MOD.bottoni.push(b);
@@ -765,11 +773,13 @@ function apriScheda() {
   ].join("\n");
   apriModale({ titolo: "SCHEDA DEL CAVALIERE", testo: t, bottoni: [
     { label: "Aggiorna", fai: () => inModale(async () => { await aggiornaPG(); apriScheda(); }) },
+    { label: "Diario", fai: () => apriDiario() },
     { label: "Chiudi", fai: chiudiModale }] });
 }
 
 // percorso dell'Apprendista (tappe del maestro)
 async function apriPercorso(esito) {
+  if (soldato()) return apriServizio();
   const tp = await api(`/characters/${S.pgId}/training-path`);
   if (tp.is_knight) { await aggiornaPG(); return apriAllenamento(); }
   const chiudi = { label: "Chiudi", fai: chiudiModale };
@@ -838,6 +848,125 @@ function apriAllenamento(log) {
     mostra(r.log.map(e => (e.day ? `${e.day} ${e.focus}: ` : "") + e.message));
   });
   mostra(log);
+}
+
+// ---------- vita al Santuario: servizio, meditazione, diario, cronaca, gerarchia ----------
+const chiudiB = { label: "Chiudi", fai: () => chiudiModale() };
+const soldato = () => S.pg && !S.pg.is_knight && S.pg.apprentice_status === "soldier";
+
+// Soldato Semplice: le attività di servizio (Centro Allenamento)
+async function apriServizio(esito) {
+  const s = await api(`/characters/${S.pgId}/soldier`);
+  apriModale({ titolo: "SERVIZIO DEL SOLDATO", testo: (esito ? esito + "\n\n" : "") + `Denaro: ${s.denaro}\n\nCosa fai oggi?`,
+    bottoni: s.activities.map(a => ({ label: a.label, fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/soldier/activity`, { activity_key: a.key });
+      await aggiornaPG();
+      await apriServizio(r.text + `\n(+${r.denaro_earned} denaro)` + (r.aging_message ? "\n" + r.aging_message : ""));
+    }) })).concat([chiudiB]) });
+}
+
+// Meditazione del Cosmo (statua di Atena): memoria di una sequenza di quattro impulsi
+const IMPULSI = [["Blu", "#4a7dff", "#a9c2ff"], ["Oro", "#d8b040", "#fff0a0"], ["Rosso", "#d0443a", "#ffb0a0"], ["Viola", "#8a52d0", "#d9b8ff"]];
+const MED = { seq: null, fase: null, t0: 0, input: [], acceso: -1, finoAcceso: 0 };
+const MED_PASSO = 0.75;                  // secondi per impulso mostrato
+async function apriMeditazione() {
+  if (!S.pg.is_knight) { parla("La meditazione del Cosmo la insegnano ai Cavalieri. Prima devo diventarlo."); return; }
+  apriModale({ titolo: "MEDITAZIONE DEL COSMO", testo: "", bottoni: [] });
+  inModale(async () => {
+    const st = await api(`/characters/${S.pgId}/meditation`);
+    if (!st.available) {
+      const ore = Math.ceil(st.minutes_until_next / 60);
+      apriModale({ titolo: "MEDITAZIONE DEL COSMO", testo: `La mente non è ancora pronta. Potrai meditare di nuovo tra circa ${ore} ${ore === 1 ? "ora" : "ore"} di gioco.`, bottoni: [chiudiB] });
+      return;
+    }
+    apriModale({ titolo: "MEDITAZIONE DEL COSMO", testo: `Davanti alla statua di Atena chiudi gli occhi. Il Cosmo pulserà ${st.sequence_length} volte: osserva l'ordine degli impulsi, poi riproducilo.\n\nRiuscire aumenta la Volontà. Il tempo passa comunque.`,
+      bottoni: [{ label: "Inizia", colore: COL.oroChiaro, fai: () => inModale(async () => {
+        MED.seq = (await api(`/characters/${S.pgId}/meditation/start`, {})).sequence;
+        MED.fase = "mostra"; MED.t0 = now() + 0.6; MED.input = [];
+        apriModale({ titolo: "OSSERVA…", testo: "", bottoni: [], disegna: disegnaMeditazione });
+      }) }, chiudiB] });
+  });
+}
+function disegnaMeditazione() {
+  const m = MOD.attivo, t = now();
+  let acceso = -1;
+  if (MED.fase === "mostra") {
+    const i = Math.floor((t - MED.t0) / MED_PASSO);
+    if (i >= MED.seq.length) { MED.fase = "input"; m.titolo = "ORA RIPRODUCILA"; }
+    else if (i >= 0 && (t - MED.t0) % MED_PASSO < MED_PASSO * 0.7) acceso = MED.seq[i];
+  } else if (t < MED.finoAcceso) acceso = MED.acceso;
+  testo(MED.fase === "mostra" ? "Osserva la sequenza degli impulsi." : `Impulsi: ${MED.input.length} di ${MED.seq.length}`, 18, 30, COL.dim);
+  IMPULSI.forEach(([nome, c, cl], i) => {
+    const x = 50 + i * 60, y = 70, r = 20, on = acceso === i;
+    ctx.fillStyle = on ? cl : c; ctx.globalAlpha = on ? 1 : 0.55;
+    ctx.beginPath(); ctx.arc(x + r, y + r, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    if (on) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.stroke(); }
+    testo(nome, x + r - Math.round(ctx.measureText(nome).width / 2), y + 2 * r + 5, on ? COL.oroChiaro : COL.testo);
+    if (MED.fase === "input" && !m.attesa) MOD.bottoni.push({ x, y, w: 2 * r, h: 2 * r + 14, fai: () => premiImpulso(i) });
+  });
+}
+function premiImpulso(i) {
+  MED.acceso = i; MED.finoAcceso = now() + 0.25;
+  MED.input.push(i);
+  const giusto = MED.seq[MED.input.length - 1] === i;
+  if (!giusto || MED.input.length === MED.seq.length) concludiMeditazione(giusto);
+}
+function concludiMeditazione(riuscita) {
+  MED.fase = "fine";
+  inModale(async () => {
+    const r = await api(`/characters/${S.pgId}/meditation/complete`, { success: riuscita, sequence_length: MED.seq.length });
+    applicaPG(r.character);
+    apriModale({ titolo: riuscita ? "IL COSMO SI ACQUIETA" : "LA CONCENTRAZIONE SI SPEZZA",
+      testo: riuscita ? `Hai riprodotto tutta la sequenza. Volontà +${r.reward.volonta}.` : "Un impulso fuori posto, e il filo si spezza. Ci riproverai dopo un po' di riposo.",
+      bottoni: [chiudiB] });
+  });
+}
+
+// Diario del personaggio (scrivania della camera) e Cronaca del mondo
+async function apriDiario() {
+  apriModale({ titolo: "IL MIO DIARIO", testo: "", bottoni: [] });
+  inModale(async () => {
+    const b = await api(`/characters/${S.pgId}/biography`);
+    const voci = b.entries.map(e => e.entry);
+    apriModale({ titolo: "IL MIO DIARIO", testo: [b.sketch, ...voci].filter(Boolean).join("\n\n") || "Pagine ancora bianche.",
+      bottoni: [{ label: "Cronaca del mondo", fai: () => inModale(apriCronaca) }, chiudiB] });
+    MOD.attivo.pagina = 999;                 // si apre sull'ultima pagina, le voci più recenti
+  });
+}
+async function apriCronaca() {
+  const c = await api("/world-chronicle");
+  apriModale({ titolo: "CRONACA DEL MONDO", testo: c.length ? c.map(v => `${v.date_label} - ${v.armor_name}\n${v.entry}`).join("\n\n")
+    : "Non è ancora successo nulla di notevole. Il mondo è giovane, o silenzioso, per ora.", bottoni: [chiudiB] });
+}
+
+// Gerarchia degli dei e dei cavalieri (trono del Grande Sacerdote)
+const GER = { roster: null, dei: null, ist: null };
+async function apriGerarchia(divinita) {
+  if (!GER.roster) [GER.roster, GER.dei, GER.ist] = await Promise.all([api("/roster"), api("/divinity-npcs"), api("/institutional-npcs")]);
+  const divs = [...new Set(GER.roster.map(r => r.divinity))].sort();
+  if (!divinita) {
+    apriModale({ titolo: "GERARCHIA", testo: "Sui gradini del trono sono incisi i nomi di chi serve gli dei. Quale schiera vuoi leggere?",
+      bottoni: divs.map(d => ({ label: d, fai: () => inModale(() => apriGerarchia(d)) })).concat([chiudiB]) });
+    return;
+  }
+  const dio = GER.dei.find(d => d.divinity === divinita), ist = GER.ist.find(n => n.divinity === divinita);
+  const righeT = [];
+  if (dio) righeT.push(dio.name + " - " + dio.role, dio.description, `"${dio.quote}"`, "");
+  if (ist) righeT.push(ist.name + " - " + ist.role, ist.description, `"${ist.quote}"`, "");
+  const fazioni = {};
+  for (const r of GER.roster.filter(r => r.divinity === divinita)) (fazioni[r.faction] = fazioni[r.faction] || []).push(r);
+  const media = l => l.reduce((s, e) => s + e.level, 0) / l.length;
+  for (const f of Object.keys(fazioni).sort((a, b) => media(fazioni[b]) - media(fazioni[a]))) {
+    righeT.push(f.toUpperCase());
+    for (const e of fazioni[f].sort((a, b) => b.level - a.level)) {
+      const chi = e.claimed_by_raw_name ? `${[e.claimed_by_raw_name, e.claimed_by_surname].filter(Boolean).join(" ")} (livello ${e.claimed_by_level})`
+        : e.npc_status === "training" ? `${e.npc_training_candidate} (in addestramento)` : (e.npc_name || "vacante");
+      righeT.push(`- ${e.armor_name} [${e.level}]: ${chi}`);
+    }
+    righeT.push("");
+  }
+  apriModale({ titolo: "GERARCHIA - " + divinita.toUpperCase(), testo: righeT.join("\n"),
+    bottoni: [{ label: "< Altre schiere", fai: () => apriGerarchia() }, chiudiB] });
 }
 
 // ---------- combattimenti (arena, scontro di prova, Prova Finale) ----------
@@ -1430,5 +1559,5 @@ caricaTutto().then(async () => {
 
 // hook per i test automatici
 window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
-                   get L() { return L; }, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
+                   get L() { return L; }, MED, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();
