@@ -557,7 +557,10 @@ def _ensure_schema_migrations(conn: sqlite3.Connection) -> None:
 
 def get_connection() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    # check_same_thread=False: FastAPI può creare la connessione (dipendenza get_db) in un
+    # thread e usarla nell'endpoint in un altro; ogni richiesta ha la SUA connessione e la usa
+    # in sequenza, quindi è sicuro - senza, richieste contemporanee falliscono con errore 500.
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.row_factory = sqlite3.Row
     return conn

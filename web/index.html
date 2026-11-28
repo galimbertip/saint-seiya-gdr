@@ -3933,6 +3933,18 @@ async function loadAppVersion() {
 }
 loadAppVersion();
 loadStartPage();
+// Aggancio dall'avventura pixel art (/avventura/): /app?pg=ID&tab=arena apre direttamente
+// quel personaggio su quella scheda (arena, percorso, training, sheet, ...).
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const id = parseInt(q.get("pg") || "", 10);
+  if (!id) return;
+  try {
+    await selectCharacter(id);
+    const tab = q.get("tab");
+    if (tab) { state.gameTab = tab; render(); }
+  } catch (e) { showError(e.message); }
+})();
 </script>
 </body>
 </html>

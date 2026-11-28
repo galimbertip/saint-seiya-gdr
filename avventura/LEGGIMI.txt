@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.4.0
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.5.0
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -9,6 +9,18 @@ Personaggi: assets/personaggi/<sesso>_<tenuta>, prodotti da strumenti/grafiche/c
         (strumenti/grafiche/capelli.py), montata sul collo nelle pose a testa dritta.
 
 Avvio:   ./avvia_avventura.sh      poi apri l'indirizzo mostrato (porta 8001)
+
+Collegamento al gioco vero: se l'avventura è aperta dal server del gioco (/avventura/), usa le API:
+  - creazione: scegli "Nuovo cavaliere" (nome + destino = armatura, salvato nel database) oppure
+    un personaggio già esistente con le frecce in alto; l'aspetto (capelli, volto, colori) resta
+    nel browser, legato al personaggio
+  - HUD: Cosmo, Stamina, Vita e data del calendario veri; tasto S o clic sulle barre = scheda
+  - Centro Allenamento (usa manichini, pesi o il campo): Apprendista = tappe del maestro
+    (racconto, scelte, prove); Cavaliere = programma settimanale (Avanza settimana / mese)
+  - baule della camera: l'armatura vera, solo da Cavaliere, con sagoma e colore della sua fazione
+  - scontro di prova, Prova Finale e arena si giocano nel gioco completo (/app), che si apre
+    in un'altra scheda già sul personaggio giusto
+  Aperta senza server, l'avventura funziona come prima (tutto locale).
 
 Creazione del personaggio (alla prima partita, o in qualsiasi momento con il tasto C):
   nome, sesso, acconciatura (23), colore dei capelli, pelle, volto (ritratto nello specchio);
@@ -40,3 +52,4 @@ Versioni:
   V.0.2.0  640x400, sfondi dagli originali Arena, personaggi dalla pipeline, viste fronte/retro
   V.0.3.0  teste con capelli montate sui corpi
   V.0.4.0  creazione del personaggio (aspetto salvato con la partita)
+  V.0.5.0  collegamento alle API: personaggio, scheda, calendario, percorso, programma settimanale

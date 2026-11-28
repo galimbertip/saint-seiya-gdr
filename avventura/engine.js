@@ -25,13 +25,35 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.4.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.5.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
   civile: { gruppo: { M: "M_T1_tunica", F: "F_T1_tunica" }, tinte: {} },
-  pegaso: { gruppo: { M: "M_T2_bronze", F: "F_T2_bronze" }, tinte: { metallo: "#dfe8f6" } }
+  // senza server: Bronze bianco-azzurro (Pegaso); con il gioco vero: l'armatura del personaggio
+  armatura: { gruppo: { M: "M_T2_bronze", F: "F_T2_bronze" }, tinte: { metallo: "#dfe8f6" } }
 };
+// Armatura del gioco (divinità + fazione) -> sagoma dei disegni e colore del metallo
+function tenutaDaArmatura(a) {
+  const f = (a.faction || "").toLowerCase(), d = a.divinity || "";
+  if (/divinit|olimpo|cloth di athena|angel/.test(f) || d === "Zeus" && /^zeus$/.test(f)) return "T7_divina";
+  if (["Hades", "Nettuno", "Black Saint", "Eris", "Lucifero"].includes(d)) return "T5_surplice_scale";
+  if (d === "Odino") return "T6_god_robe";
+  if (/gold|re celeste|titano|corona|guardia divina|1° grado|2° grado/.test(f)) return "T4_gold";
+  if (/silver|satellite|strega|élite|leader|3° grado|comandante/.test(f)) return "T3_silver";
+  return "T2_bronze";
+}
+const TINTA_DIVINITA = { Hades: "#3a3448", Nettuno: "#d8b048", "Black Saint": "#2c2a34", Odino: "#6878a0",
+  Apollo: "#f0c860", Artemide: "#dde4f2", Ares: "#a8402e", Crono: "#6a5444", Saturno: "#7a6a9e",
+  Eris: "#6a5878", Lucifero: "#5a1e2c", Zeus: "#f4f0e0" };
+const TINTA_ATHENA = { T2_bronze: "#c8915a", T3_silver: "#d4dbe4", T4_gold: "#e2b33c", T7_divina: "#ecd060" };
+function tintaDaArmatura(a, tenuta) {
+  return a.divinity === "Athena" ? (TINTA_ATHENA[tenuta] || TINTA_ATHENA.T2_bronze) : (TINTA_DIVINITA[a.divinity] || null);
+}
+function impostaArmatura(a) {
+  const t = tenutaDaArmatura(a), c = tintaDaArmatura(a, t);
+  COSTUMI.armatura = { gruppo: { M: "M_" + t, F: "F_" + t }, tinte: c ? { metallo: c } : {} };
+}
 // Scelte della creazione del personaggio (null = colore originale del disegno)
 const COLORI_CAPELLI = [["castano", null], ["nero", "#2a2228"], ["mogano", "#6a3424"], ["biondo", "#d8b050"],
                         ["rosso", "#b04828"], ["bianco", "#d8d8d8"]];
@@ -52,7 +74,8 @@ const S = {
   testo: null, coda: [], fade: { v: 0, dir: 0, cb: null }, banner: { s: "", t: 0 },
   debug: false, caricato: false, occupato: false,
   modo: "carica",            // "carica" | "crea" (creazione personaggio) | "gioco"
-  nome: "", aspetto: null    // aspetto: {sesso, capelli, tintaCapelli, tintaPelle, ritratto}
+  nome: "", aspetto: null,   // aspetto: {sesso, capelli, tintaCapelli, tintaPelle, ritratto}
+  pgId: null, pg: null       // personaggio del gioco vero (API /characters), se il server c'è
 };
 
 // ---------- conversione dati scene ----------
@@ -273,7 +296,8 @@ function dissolvenza(cb) {
 function salva() {
   try {
     localStorage.setItem(SALVA_CHIAVE, JSON.stringify({ scena: S.scena.id, px: S.px, py: S.py, costume: S.costume,
-      cosmo: S.cosmo, stamina: S.stamina, settimana: S.settimana, anno: S.anno, nome: S.nome, aspetto: S.aspetto }));
+      cosmo: S.cosmo, stamina: S.stamina, settimana: S.settimana, anno: S.anno, nome: S.nome, aspetto: S.aspetto,
+      pgId: S.pgId }));
   } catch (e) {}
 }
 function leggi() {
@@ -306,6 +330,7 @@ function animazione(tipo, dur) { S.anim = { tipo, fino: now() + dur, t0: now() }
 
 const EFFETTI = {
   __riposa__() {
+    if (S.pg) { parla("Mi stendo un po' sul letto. Il tempo, qui, scorre con l'allenamento."); return; }
     parla("Mi stendo sul letto e chiudo gli occhi.");
     dopo(1.6, () => dissolvenza(() => {
       S.stamina = S.staminaMax; S.cosmo = S.cosmoMax; S.settimana++;
@@ -315,9 +340,13 @@ const EFFETTI = {
     }));
   },
   __armatura__() {
+    if (S.pg && !S.pg.is_knight) {
+      parla(`Il baule è vuoto. L'armatura ${S.pg.armor_name} sarà mia solo dopo la Prova Finale.`); return;
+    }
     if (S.costume === "civile") {
-      S.costume = "pegaso"; animazione("carica", 1.4);
-      parla(["Apro il baule. Dentro c'è la Pandora Box di Pegaso.", "L'armatura si ricompone su di me. Il Cosmo risponde!"]);
+      S.costume = "armatura"; animazione("carica", 1.4);
+      parla(S.pg ? [`Apro il baule. Dentro c'è la Pandora Box: ${S.pg.armor_name}.`, "L'armatura si ricompone su di me. Il Cosmo risponde!"]
+                 : ["Apro il baule. Dentro c'è la Pandora Box di Pegaso.", "L'armatura si ricompone su di me. Il Cosmo risponde!"]);
     } else {
       S.costume = "civile";
       parla("Ripongo l'armatura nel baule. Per oggi basta.");
@@ -325,33 +354,46 @@ const EFFETTI = {
     salva();
   },
   __colpisci__() {
+    if (S.pg) { EFFETTI.__allenamento__(); return; }
     if (S.stamina < 5) { parla("Sono troppo stanco per allenarmi."); return; }
     S.stamina = Math.max(0, S.stamina - 5); S.cosmo = Math.max(0, S.cosmo - 2);
     S.occupato = true;
     for (let k = 0; k < 3; k++) dopo(k * 0.45, () => animazione("attacco", 0.3));
     dopo(1.45, () => {
       S.occupato = false;
-      parla(S.costume === "pegaso" ? "Fulmine di Pegasus! Il manichino è ridotto in pezzi." : "Colpisco il manichino. Non è male, per un principiante.");
+      parla(S.costume === "armatura" ? "Fulmine di Pegasus! Il manichino è ridotto in pezzi." : "Colpisco il manichino. Non è male, per un principiante.");
     });
   },
   __pesi__() {
+    if (S.pg) { EFFETTI.__allenamento__(); return; }
     if (S.stamina < 10) { parla("Sono troppo stanco per i pesi."); return; }
     S.stamina -= 10; parla("Sollevo i pesi. Sento i muscoli che bruciano.");
   },
   __carica__() {
+    if (S.pg) { EFFETTI.__allenamento__(); return; }
     S.occupato = true; animazione("carica", 1.6);
     S.cosmo = Math.min(S.cosmoMax, S.cosmo + 8);
     dopo(1.7, () => { S.occupato = false; parla("Concentro il Cosmo. Lo sento crescere dentro di me."); });
   },
   __scalda__() {
+    if (S.pg) { parla("Mi scaldo davanti al camino. Fa bene allo spirito, se non alle statistiche."); return; }
     S.stamina = Math.min(S.staminaMax, S.stamina + 15);
     parla("Mi scaldo davanti al camino. Le forze tornano.");
   },
   __sfida__() {
+    if (S.pg) {
+      if (!S.pg.is_knight) { parla("L'arena non è per gli Apprendisti. Prima devo superare la Prova Finale."); return; }
+      apriGiocoCompleto("arena", "Gli scontri nell'arena si combattono nel gioco completo."); return;
+    }
     S.cosmo = Math.max(0, S.cosmo - 3);
     S.occupato = true;
     for (let k = 0; k < 2; k++) dopo(k * 0.45, () => animazione("attacco", 0.3));
     dopo(1.1, () => { S.occupato = false; parla("Qui si combatte per davvero. Per ora mi alleno a vuoto: gli scontri arriveranno presto."); });
+  },
+  // con il gioco vero: Apprendista -> tappe del maestro; Cavaliere -> programma settimanale
+  __allenamento__() {
+    apriModale({ titolo: "CENTRO ALLENAMENTO", testo: "", bottoni: [] });
+    inModale(async () => { await aggiornaPG(); S.pg.is_knight ? apriAllenamento() : await apriPercorso(); });
   }
 };
 
@@ -398,11 +440,13 @@ cv.addEventListener("pointerdown", e => {
   const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
   if (S.modo === "crea") { if (e.button === 0) creaClick(p.x / U, p.y / U); return; }
   if (S.modo !== "gioco") return;
+  if (MOD.attivo) { if (e.button === 0) modaleClick(p.x / U, p.y / U); return; }
   if (e.button === 2) { S.verbo = null; return; }
   if (S.fade.dir !== 0) return;
   if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
   if (testoClick()) return;
   if (S.occupato) return;
+  if (dentro({ x: 4, y: 4, w: 128, h: S.pg ? 38 : 27 }, p.x / U, p.y / U)) { apriScheda(); return; }   // clic sulle barre: scheda
   if (p.y < SH) {
     const h = hotspotA(p.x, p.y);
     if (h) { const v = S.verbo || (h.exitL ? "vai" : "guarda"); S.verbo = null; eseguiVerbo(h, v); }
@@ -415,7 +459,10 @@ cv.addEventListener("pointerdown", e => {
 addEventListener("keydown", e => {
   if (S.modo !== "gioco" || document.activeElement === inputNome) return;
   if (e.key === "d" || e.key === "D") S.debug = !S.debug;
-  if (e.key === "c" || e.key === "C") apriCreazione();          // C = cambia aspetto
+  if (e.key === "Escape" && MOD.attivo) { chiudiModale(); return; }
+  if (MOD.attivo) return;
+  if (e.key === "c" || e.key === "C") apriCreazione();          // C = cambia aspetto / personaggio
+  if (e.key === "s" || e.key === "S") apriScheda();             // S = scheda del personaggio
 });
 
 function adattaSchermo() {
@@ -472,7 +519,7 @@ function aggiorna(dt) {
   }
   if (S.banner.t > 0) S.banner.t -= dt;
   S.hover = null;
-  if (S.mouse.dentro && S.mouse.y < SH && !S.occupato && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
+  if (S.mouse.dentro && S.mouse.y < SH && !S.occupato && !MOD.attivo && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
 }
 
 // ---------- disegno: mondo ----------
@@ -533,15 +580,23 @@ function barra(x, y, w, h, frac, c1, c2) {
   const n = Math.floor(w / 6), pieni = Math.round(n * Math.max(0, Math.min(1, frac)));
   for (let i = 0; i < n; i++) { ctx.fillStyle = i < pieni ? (i < n / 2 ? c1 : c2) : "#1b1d33"; ctx.fillRect(x + 1 + i * 6, y + 1, 5, h - 2); }
 }
+const MESI = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
 function disegnaHUD() {
-  box(4, 4, 128, 27);
+  box(4, 4, 128, S.pg ? 38 : 27);
   testo("COSMO", 9, 7, COL.ciano); barra(46, 7, 80, 7, S.cosmo / S.cosmoMax, "#6a5acd", "#b9b4f2");
   testo("STAMINA", 9, 18, COL.verde); barra(46, 18, 80, 7, S.stamina / S.staminaMax, "#3da35d", "#a6e68a");
+  if (S.pg) { testo("VITA", 9, 29, COL.rosso); barra(46, 29, 80, 7, S.pg.vita_cur / S.pg.vita_max, "#b8342c", "#f08a6a"); }
   box(238, 4, 78, 27);
   ctx.fillStyle = COL.ciano; ctx.fillRect(245, 11, 12, 2); ctx.fillRect(246, 14, 10, 1);
   for (let i = 0; i < 4; i++) ctx.fillRect(247 + i * 3, 15, 2, 9);
   ctx.fillRect(245, 24, 12, 2);
-  testo("SETT. " + S.settimana, 263, 8, COL.testo); testo("ANNO " + S.anno, 263, 18, COL.dim);
+  const c = S.pg && S.pg.calendar;
+  if (c) {                                             // calendario del gioco vero
+    testo(`${c.day_of_month} ${MESI[c.month_index] || ""}`, 263, 8, COL.testo);
+    testo(`${c.year} ${String(c.hour).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`, 263, 18, COL.dim);
+  } else {
+    testo("SETT. " + S.settimana, 263, 8, COL.testo); testo("ANNO " + S.anno, 263, 18, COL.dim);
+  }
 }
 function disegnaPannello() {
   const Y = USH;                                   // il pannello occupa le righe 144..199
@@ -600,7 +655,190 @@ function disegna() {
   disegnaPannello();
   ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
   if (S.fade.v > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade.v})`; ctx.fillRect(0, 0, UW, UH); }
+  disegnaModale();
   disegnaCursore();
+}
+
+// ---------- gioco vero (API del server) ----------
+// L'avventura è servita dal server del gioco su /avventura/: le API sono sulla stessa origine.
+// Senza server (pagina aperta da sola) tutto resta locale come nel prototipo.
+const API = { online: false };
+async function api(url, corpo) {
+  const r = await fetch(url, corpo === undefined ? {} :
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
+  const t = await r.text();
+  let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) throw new Error((j && j.detail) || ("errore " + r.status));
+  if (j === null) throw new Error("risposta non valida da " + url);
+  return j;
+}
+async function rilevaApi() {
+  try { API.online = (await api("/")).status === "ok"; } catch (e) { API.online = false; }
+}
+// aspetto (capelli, volto, colori) per personaggio: il server non ha questi campi
+const ASPETTI_CHIAVE = "ss_aspetti";
+function aspettiSalvati() { try { return JSON.parse(localStorage.getItem(ASPETTI_CHIAVE) || "{}"); } catch (e) { return {}; } }
+function salvaAspetto(id, a) { try { const m = aspettiSalvati(); m[id] = a; localStorage.setItem(ASPETTI_CHIAVE, JSON.stringify(m)); } catch (e) {} }
+// valori del personaggio vero -> HUD e costume armatura
+function applicaPG(pg) {
+  S.pg = pg; S.pgId = pg.id; S.nome = pg.raw_name;
+  S.cosmo = pg.cosmo_cur; S.cosmoMax = pg.cosmo_max; S.stamina = pg.stamina; S.staminaMax = 100;
+  if (pg.armor) impostaArmatura(pg.armor);
+  if (!pg.is_knight && S.costume === "armatura") S.costume = "civile";
+}
+async function aggiornaPG() { applicaPG(await api(`/characters/${S.pgId}`)); }
+function apriGiocoCompleto(scheda, frase) {
+  parla(frase || "Questa parte si gioca nel gioco completo: si apre in un'altra scheda.");
+  const w = window.open(`/app?pg=${S.pgId}&tab=${scheda}`, "_blank");
+  if (!w) parla("Il browser ha bloccato la nuova scheda: apri /app dal menu del gioco.");
+}
+
+// ---------- finestre (scheda, percorso, allenamento) ----------
+// Riquadro modale nello spazio interfaccia: titolo, testo a pagine, pulsanti.
+const MOD = { attivo: null, bottoni: [] };
+function apriModale(m) { MOD.attivo = { pagina: 0, attesa: false, errore: "", ...m }; }
+function chiudiModale() { MOD.attivo = null; }
+// esegue una chiamata mostrando l'attesa; gli errori finiscono nella finestra
+async function inModale(fn) {
+  const m = MOD.attivo; if (!m || m.attesa) return;
+  m.attesa = true; m.errore = "";
+  try { await fn(); } catch (e) { if (MOD.attivo) MOD.attivo.errore = e.message; console.error(e); }
+  if (MOD.attivo) MOD.attivo.attesa = false;
+}
+function disegnaModale() {
+  const m = MOD.attivo; if (!m) return;
+  ctx.fillStyle = "rgba(5,6,13,.6)"; ctx.fillRect(0, 0, UW, UH);
+  box(12, 8, 296, 186);
+  testo(m.titolo, 18, 12, COL.oroChiaro);
+  ctx.fillStyle = COL.oro; ctx.fillRect(18, 21, 284, 1);
+  // pulsanti: prima si calcolano le righe (dal basso), il testo usa lo spazio che resta
+  const misure = (m.bottoni || []).map(b => Math.round(ctx.measureText(b.label).width) + 10);
+  const pos = []; let x = 18, riga = 0;
+  misure.forEach(w => { if (x + w > 302) { x = 18; riga++; } pos.push([x, riga]); x += w + 4; });
+  const nRighe = misure.length ? riga + 1 : 0, yB = 180 - (nRighe - 1) * 14;
+  const righeTesto = Math.max(3, Math.floor((yB - 14 - 25) / 8));
+  const linee = [];
+  for (const par of (m.testo || "").split("\n")) { if (!par) { linee.push(""); continue; } linee.push(...righe(par, 280)); }
+  const pagine = Math.max(1, Math.ceil(linee.length / righeTesto));
+  m.pagina = Math.min(m.pagina, pagine - 1);
+  linee.slice(m.pagina * righeTesto, (m.pagina + 1) * righeTesto).forEach((r, i) => testo(r, 18, 25 + i * 8, COL.testo));
+  MOD.bottoni = [];
+  const bott = (x, y, label, fai, colore) => {
+    const w = Math.round(ctx.measureText(label).width) + 10, b = { x, y, w, h: 12, fai };
+    MOD.bottoni.push(b);
+    const ov = S.mouse.dentro && dentro(b, S.mouse.x / U, S.mouse.y / U);
+    ctx.fillStyle = ov ? "#3a3016" : COL.navy2; ctx.fillRect(b.x, b.y, b.w, b.h);
+    testo(label, x + 5, y + 2, colore || (ov ? COL.oroChiaro : COL.testo));
+  };
+  if (pagine > 1) {
+    testo(`${m.pagina + 1}/${pagine}`, 268, 12, COL.dim);
+    if (m.pagina > 0) bott(250, yB - 14, "<", () => m.pagina--);
+    if (m.pagina < pagine - 1) bott(286, yB - 14, ">", () => m.pagina++);
+  }
+  if (m.attesa) { testo("…", 18, yB, COL.dim); return; }
+  if (m.errore) testo(righe(m.errore, 220)[0], 18, yB - 12, COL.rosso);
+  (m.bottoni || []).forEach((b, i) => bott(pos[i][0], yB + pos[i][1] * 14, b.label, b.fai, b.colore));
+}
+function modaleClick(ux, uy) {
+  if (MOD.attivo && MOD.attivo.attesa) return;
+  for (const b of MOD.bottoni) if (dentro(b, ux, uy)) { b.fai(); return; }
+}
+
+// scheda del personaggio
+const STATS = [["str", "Forza"], ["dex", "Destrezza"], ["con", "Costituzione"], ["tec", "Tecnica"], ["vol", "Volontà"]];
+function apriScheda() {
+  if (!S.pg) { apriModale({ titolo: "SCHEDA", testo: "Senza il server del gioco la scheda non è disponibile.", bottoni: [{ label: "Chiudi", fai: chiudiModale }] }); return; }
+  const p = S.pg, sensi = Object.entries(p.senses || {}).filter(([, v]) => v).map(([k]) => k[0].toUpperCase() + k.slice(1));
+  const tec = (p.techniques || []).map(t => `- ${t.name}${t.power ? " (potenza " + t.power + ")" : ""}`);
+  const t = [
+    `${p.formal_name}`, `${p.is_knight ? "Cavaliere" : "Apprendista"} · livello ${p.player_level} · ${p.renown_title || ""}`,
+    `Armatura: ${p.armor_name}${p.armor ? " (" + p.armor.divinity + " - " + p.armor.faction + ")" : ""}`,
+    `Maestro: ${p.master_name} · Compagni: ${p.companion1_name}, ${p.companion2_name}`,
+    "",
+    `Cosmo ${p.cosmo_cur}/${p.cosmo_max} · Vita ${p.vita_cur}/${p.vita_max} · Stamina ${p.stamina}`,
+    STATS.map(([k, n]) => `${n} ${p[k]}`).join(" · "),
+    `Esperienza ${p.xp} · Denaro ${p.denaro} · Fama ${p.renown}`,
+    `Età ${p.age} · ${p.calendar ? p.calendar.label : ""}`,
+    sensi.length ? `Sensi risvegliati: ${sensi.join(", ")}` : "",
+    "", "Tecniche:", ...(tec.length ? tec : ["(nessuna ancora: le insegna il maestro)"])
+  ].join("\n");
+  apriModale({ titolo: "SCHEDA DEL CAVALIERE", testo: t, bottoni: [
+    { label: "Aggiorna", fai: () => inModale(async () => { await aggiornaPG(); apriScheda(); }) },
+    { label: "Gioco completo", fai: () => { chiudiModale(); apriGiocoCompleto("sheet", "Apro la scheda completa."); } },
+    { label: "Chiudi", fai: chiudiModale }] });
+}
+
+// percorso dell'Apprendista (tappe del maestro)
+async function apriPercorso(esito) {
+  const tp = await api(`/characters/${S.pgId}/training-path`);
+  if (tp.is_knight) { await aggiornaPG(); return apriAllenamento(); }
+  const chiudi = { label: "Chiudi", fai: chiudiModale };
+  const avanti = { label: "Continua", fai: () => inModale(async () => {
+    const r = await api(`/characters/${S.pgId}/training-path/advance`, {});
+    await aggiornaPG();
+    await apriPercorso(r.leveled_up_to ? `Livello ${r.leveled_up_to} raggiunto!` : null);
+  }) };
+  if (tp.ready_for_trial) {
+    apriModale({ titolo: "LA PROVA FINALE", testo: (esito ? esito + "\n\n" : "") +
+      "Hai completato l'addestramento. Resta uno scontro vero contro chi ti ha accompagnato fin qui. Puoi fallire: in quel caso tornerai a prepararti e potrai riprovare.",
+      bottoni: [{ label: "Affronta la prova (gioco completo)", fai: () => { chiudiModale(); apriGiocoCompleto("percorso", "La Prova Finale si combatte nel gioco completo."); } }, chiudi] });
+    return;
+  }
+  const st = tp.stage;
+  const testoBase = (esito ? esito + "\n\n" : "") + st.text;
+  const titolo = `TAPPA ${st.stage_number} DI ${st.total_stages} - ${st.title.toUpperCase()}`;
+  const finale = (r, extra) => apriModale({ titolo, testo: testoBase + "\n\n" + r, bottoni: extra });
+  if (st.type === "narrative") {
+    apriModale({ titolo, testo: testoBase, bottoni: [avanti, chiudi] });
+  } else if (st.type === "choice") {
+    apriModale({ titolo, testo: testoBase, bottoni: st.options.map(o => ({ label: o.label, fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/training-path/choose`, { option_index: o.index });
+      await aggiornaPG(); finale(r.text, [avanti]);
+    }) })).concat([chiudi]) });
+  } else if (st.type === "choice_check") {
+    const prova = () => apriModale({ titolo, testo: testoBase + "\n\nCome vuoi affrontarla?", bottoni: st.approaches.map(a => ({ label: a.label, fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/training-path/attempt`, { option_index: a.index });
+      await aggiornaPG();
+      if (r.success) finale(r.text + `\n(+1 ${r.stat.toUpperCase()} permanente)`, [avanti]);
+      else finale(r.text, [{ label: "Riprova", fai: prova }, { label: "Vai avanti comunque", fai: avanti.fai }]);
+    }) })).concat([chiudi]) });
+    prova();
+  } else if (st.type === "spar") {
+    apriModale({ titolo, testo: testoBase, bottoni: [{ label: "Scontro di prova (gioco completo)", fai: () => { chiudiModale(); apriGiocoCompleto("percorso", "Lo scontro di prova si combatte nel gioco completo."); } }, chiudi] });
+  } else {
+    apriModale({ titolo, testo: testoBase + "\n\n(Tappa di tipo sconosciuto: continua nel gioco completo.)",
+      bottoni: [{ label: "Gioco completo", fai: () => { chiudiModale(); apriGiocoCompleto("percorso"); } }, chiudi] });
+  }
+}
+
+// programma settimanale del Cavaliere
+const FOCUS = ["Cosmo", "Forza", "Destrezza", "Costituzione", "Tecnica", "Volontà", "Cascata del Sacrificio", "Sparring con i Compagni", "Riposo"];
+const FOCUS_BREVE = { Cosmo: "Cos", Forza: "For", Destrezza: "Des", Costituzione: "Cost", Tecnica: "Tec",
+  "Volontà": "Vol", "Cascata del Sacrificio": "Casc", "Sparring con i Compagni": "Spar", Riposo: "Rip" };
+const GIORNI = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+function apriAllenamento(log) {
+  const p = S.pg;
+  if (!p.is_knight) return apriPercorso();
+  if (p.mission_id) { apriModale({ titolo: "CENTRO ALLENAMENTO", testo: "Sei in missione: l'allenamento resta chiuso finché non la completi o l'abbandoni.", bottoni: [{ label: "Chiudi", fai: chiudiModale }] }); return; }
+  const prog = (p.weekly_schedule_list && p.weekly_schedule_list.length === 7) ? p.weekly_schedule_list.slice() : (p.weekly_schedule || "").split(",");
+  while (prog.length < 7) prog.push("Riposo");
+  const mostra = (righeLog) => {
+    const testo = "Clicca un giorno per cambiare cosa alleni.\n\n" +
+      GIORNI.map((g, i) => `${g}: ${prog[i]}`).join("   ") +
+      (righeLog && righeLog.length ? "\n\nUltimo avanzamento:\n" + righeLog.join("\n") : "");
+    apriModale({ titolo: "PROGRAMMA SETTIMANALE", testo, bottoni: [
+      ...GIORNI.map((g, i) => ({ label: `${g} ${FOCUS_BREVE[prog[i]] || prog[i]}`, fai: () => {
+        prog[i] = FOCUS[(FOCUS.indexOf(prog[i]) + 1) % FOCUS.length]; const pg = MOD.attivo.pagina; mostra(righeLog); MOD.attivo.pagina = pg; } })),
+      { label: "Avanza settimana", colore: COL.oroChiaro, fai: () => fai("settimana") },
+      { label: "Avanza mese", fai: () => fai("mese") },
+      { label: "Chiudi", fai: chiudiModale }] });
+  };
+  const fai = modo => inModale(async () => {
+    const r = await api(`/characters/${S.pgId}/train`, { mode: modo, schedule: prog });
+    applicaPG(r.character);
+    mostra(r.log.map(e => (e.day ? `${e.day} ${e.focus}: ` : "") + e.message));
+  });
+  mostra(log);
 }
 
 // ---------- creazione del personaggio ----------
@@ -608,8 +846,16 @@ function disegna() {
 // anteprima animata sul cerchio, pannello delle scelte a destra (spazio interfaccia).
 const CR = {
   sesso: "M", stile: 0, capelli: 0, pelle: 0, ritratto: 0, tenuta: 0, posa: 0,
-  set: null, ritrattoImg: null, inAttesa: false, errore: "", t0: 0, bottoni: [], turno: 0
+  set: null, ritrattoImg: null, inAttesa: false, errore: "", t0: 0, bottoni: [], turno: 0,
+  // con il server: personaggi esistenti (sel = -1: nuovo) e armature sceglibili al livello 1
+  lista: [], sel: -1, armature: [], arma: 0, dettaglio: null, erroreServer: ""
 };
+// armatura mostrata in anteprima: quella del personaggio scelto, o il destino scelto per il nuovo
+function armaturaCreazione() {
+  if (!API.online) return null;
+  if (CR.sel >= 0) return CR.dettaglio && CR.dettaglio.armor;
+  return CR.armature[CR.arma] || null;
+}
 const SPECCHIO = { x: 56, y: 128, w: 64, h: 150 };      // cornice dello specchio nello sfondo (mondo)
 const PIEDI = { x: 330, y: 318 };                         // centro del cerchio, dove sta l'anteprima
 const NOME_MAX = 14;
@@ -621,33 +867,66 @@ function aspettoDaScelte() {
 }
 // ricostruisce anteprima e ritratto; carica il gruppo dell'armatura se serve
 async function aggiornaAnteprima() {
-  const a = aspettoDaScelte(), g = CR.sesso + "_" + TENUTE_ANTEPRIMA[CR.tenuta][0];
   const turno = ++CR.turno;
   CR.inAttesa = true;
   try {
+    if (API.online && CR.sel >= 0 && (!CR.dettaglio || CR.dettaglio.id !== CR.lista[CR.sel].id)) {
+      CR.dettaglio = await api(`/characters/${CR.lista[CR.sel].id}`);
+      if (turno !== CR.turno) return;
+    }
+    const a = aspettoDaScelte(), arm = armaturaCreazione();
+    let g = CR.sesso + "_" + TENUTE_ANTEPRIMA[CR.tenuta][0], tinte = {};
+    if (arm) {                                // anteprima con l'armatura vera e il suo colore
+      const t = tenutaDaArmatura(arm), c = tintaDaArmatura(arm, t);
+      g = CR.sesso + "_" + t; if (c) tinte = { metallo: c };
+    }
     await caricaGruppo(g);
     if (turno !== CR.turno) return;          // nel frattempo è cambiata la scelta: vale l'ultima
-    CR.set = costruisciSet(g, {}, a);
+    CR.set = costruisciSet(g, tinte, a);
     CR.ritrattoImg = costruisciRitratto(a);
     CR.errore = "";
   } catch (e) { CR.errore = "Errore: " + e.message; console.error(e); }
   finally { if (turno === CR.turno) CR.inAttesa = false; }
 }
-function apriCreazione() {
+async function caricaListeCreazione() {
+  if (!API.online) return;
+  try {
+    CR.lista = await api("/characters");                 // una chiamata alla volta: il server usa SQLite
+    CR.armature = await api("/armors?player_level=1");
+    CR.erroreServer = "";
+  } catch (e) { CR.erroreServer = "Server: " + e.message; CR.lista = []; CR.armature = []; }
+  CR.sel = S.pgId ? CR.lista.findIndex(c => c.id === S.pgId) : -1;
+}
+// passa a un personaggio esistente (o al nuovo): sesso, nome e aspetto salvato
+function selezionaPersonaggio(i) {
+  CR.sel = i; CR.dettaglio = null;
+  if (i < 0) { S.nome = ""; return; }
+  const c = CR.lista[i], a = aspettiSalvati()[c.id];
+  S.nome = c.raw_name;
+  if (c.gender === "M" || c.gender === "F") CR.sesso = c.gender;
+  if (a) caricaScelte(a);
+}
+function caricaScelte(a) {
+  CR.sesso = a.sesso;
+  CR.stile = Math.max(0, stiliCapelli(a.sesso).findIndex(x => x.id === a.capelli));
+  CR.capelli = Math.max(0, COLORI_CAPELLI.findIndex(x => x[1] === a.tintaCapelli));
+  CR.pelle = Math.max(0, COLORI_PELLE.findIndex(x => x[1] === a.tintaPelle));
+  CR.ritratto = Math.max(0, ritrattiSesso(a.sesso).findIndex(x => x.id === a.ritratto));
+}
+async function apriCreazione() {
+  S.modo = "crea"; CR.inAttesa = true;
+  await caricaListeCreazione();
   if (S.aspetto) {                                         // ripropone le scelte già fatte
-    const a = S.aspetto;
-    CR.sesso = a.sesso;
-    CR.stile = Math.max(0, stiliCapelli(a.sesso).findIndex(x => x.id === a.capelli));
-    CR.capelli = Math.max(0, COLORI_CAPELLI.findIndex(x => x[1] === a.tintaCapelli));
-    CR.pelle = Math.max(0, COLORI_PELLE.findIndex(x => x[1] === a.tintaPelle));
-    CR.ritratto = Math.max(0, ritrattiSesso(a.sesso).findIndex(x => x.id === a.ritratto));
+    caricaScelte(S.aspetto);
   }
-  S.modo = "crea"; CR.t0 = now();
+  CR.t0 = now();
   aggiornaAnteprima();
 }
 const giro = (v, n, d) => (v + d + n) % n;
 const AZIONI_CR = {
-  sesso: d => { CR.sesso = CR.sesso === "M" ? "F" : "M"; CR.stile = 0; CR.ritratto = 0; },
+  sesso: d => { if (CR.sel >= 0) return; CR.sesso = CR.sesso === "M" ? "F" : "M"; CR.stile = 0; CR.ritratto = 0; },
+  destino: d => { if (CR.sel < 0 && CR.armature.length) CR.arma = giro(CR.arma, CR.armature.length, d); },
+  personaggio: d => { selezionaPersonaggio(giro(CR.sel + 1, CR.lista.length + 1, d) - 1); },
   stile: d => { CR.stile = giro(CR.stile, stiliCapelli(CR.sesso).length, d); },
   ritratto: d => { CR.ritratto = giro(CR.ritratto, ritrattiSesso(CR.sesso).length, d); },
   tenuta: d => { CR.tenuta = giro(CR.tenuta, TENUTE_ANTEPRIMA.length, d); },
@@ -659,7 +938,21 @@ async function confermaCreazione() {
   S.nome = S.nome.trim();
   S.aspetto = aspettoDaScelte();
   CR.inAttesa = true;
-  try { await costruisciCostumi(); } catch (e) { CR.errore = "Errore: " + e.message; CR.inAttesa = false; return; }
+  try {
+    if (API.online) {
+      const prima = S.pgId;
+      if (CR.sel < 0) {                       // nuovo personaggio nel gioco vero
+        if (!CR.armature.length) { await caricaListeCreazione(); if (!CR.armature.length) throw new Error("nessuna armatura disponibile dal server"); }
+        applicaPG(await api("/characters", { raw_name: S.nome, armor_name: CR.armature[CR.arma].name, gender: CR.sesso,
+          skin_tone: COLORI_PELLE[CR.pelle][0], hair_color: COLORI_CAPELLI[CR.capelli][0] }));
+      } else {
+        S.pgId = CR.lista[CR.sel].id; await aggiornaPG();
+      }
+      salvaAspetto(S.pgId, S.aspetto);
+      if (S.pgId !== prima) { S.scena = null; S.costume = "civile"; }   // altro personaggio: si riparte dalla piazza
+    }
+    await costruisciCostumi();
+  } catch (e) { CR.errore = "Errore: " + e.message; CR.inAttesa = false; return; }
   CR.inAttesa = false;
   inputNome.blur();
   S.modo = "gioco";
@@ -731,12 +1024,21 @@ function disegnaCreazione() {
   ui(); ctx.font = FONT; ctx.textBaseline = "top";
   CR.bottoni = [];
   box(70, 4, 180, 15);
-  const tit = "CREAZIONE DEL CAVALIERE";
-  testo(tit, Math.round(160 - ctx.measureText(tit).width / 2), 8, COL.oroChiaro);
+  if (API.online && CR.lista.length) {         // scelta: nuovo cavaliere o uno già esistente
+    const nome = CR.sel < 0 ? "NUOVO CAVALIERE" : CR.lista[CR.sel].raw_name.toUpperCase() + " (salvato)";
+    for (const [x, d, sg] of [[73, -1, "<"], [238, 1, ">"]]) {
+      const b = { x, y: 6, w: 9, h: 11, fai: () => { AZIONI_CR.personaggio(d); aggiornaAnteprima(); } };
+      CR.bottoni.push(b); testo(sg, x + 2, 8, COL.oroChiaro);
+    }
+    testo(nome, Math.round(160 - ctx.measureText(nome).width / 2), 8, COL.oroChiaro);
+  } else {
+    const tit = "CREAZIONE DEL CAVALIERE";
+    testo(tit, Math.round(160 - ctx.measureText(tit).width / 2), 8, COL.oroChiaro);
+  }
   box(204, 24, 112, 172);
   // nome
   testo("Nome", 210, 30, COL.dim);
-  const bn = { x: 210, y: 39, w: 100, h: 12, fai: focusNome };
+  const bn = { x: 210, y: 39, w: 100, h: 12, fai: () => { if (CR.sel < 0) focusNome(); } };
   CR.bottoni.push(bn);
   const attivo = document.activeElement === inputNome;
   ctx.fillStyle = attivo ? "#231d3a" : COL.navy2; ctx.fillRect(bn.x, bn.y, bn.w, bn.h);
@@ -749,16 +1051,26 @@ function disegnaCreazione() {
   rigaColori(104, "Pelle", COLORI_PELLE, CR.pelle, i => CR.pelle = i, "#c8774f");
   rigaScelta(124, "Volto", `${CR.ritratto % rt.length + 1} di ${rt.length}`, "ritratto");
   ctx.fillStyle = COL.oro; ctx.fillRect(210, 139, 100, 1);
-  testo("Anteprima", 210, 142, COL.dim);
-  rigaScelta(152, "Armatura", TENUTE_ANTEPRIMA[CR.tenuta][1], "tenuta");
+  const arm = armaturaCreazione();
+  if (API.online) {
+    testo(CR.sel < 0 ? "Destino" : "Armatura", 210, 142, COL.dim);
+    if (arm) testo(arm.divinity, 310 - ctx.measureText(arm.divinity).width, 142, COL.dim);
+    if (CR.sel < 0) rigaScelta(152, "", arm ? arm.name.replace(/^(Cloth|Surplice|Scale|God Robe) (di |del |della |dell')?/, "") : "-", "destino");
+    else testo(arm ? arm.name.slice(0, 20) : "…", 210, 154, COL.testo);
+  } else {
+    testo("Anteprima", 210, 142, COL.dim);
+    rigaScelta(152, "Armatura", TENUTE_ANTEPRIMA[CR.tenuta][1], "tenuta");
+  }
   rigaScelta(165, "Posa", POSE_ANTEPRIMA[CR.posa][1], "posa");
   const bi = { x: 226, y: 180, w: 68, h: 13, fai: confermaCreazione };
   CR.bottoni.push(bi);
   const ov = S.mouse.dentro && dentro(bi, S.mouse.x / U, S.mouse.y / U);
   box(bi.x, bi.y, bi.w, bi.h, ov ? "#3a3016" : COL.navy2);
-  const lab = S.scena ? "CONFERMA" : "INIZIA";
+  const lab = CR.sel >= 0 ? "CARICA" : S.scena ? "CONFERMA" : "INIZIA";
   testo(lab, Math.round(bi.x + (bi.w - ctx.measureText(lab).width) / 2), bi.y + 3, COL.oroChiaro);
-  if (CR.errore) testo(CR.errore, 8, 186, COL.rosso);
+  const err = CR.errore || CR.erroreServer;
+  if (err) righe(err, 190).slice(0, 2).reverse().forEach((r, i) => testo(r, 8, 186 - i * 8, COL.rosso));
+  else if (API.online && arm && CR.sel < 0) testo(arm.faction.slice(0, 44), 8, 186, COL.dim);
   else if (CR.inAttesa) testo("Preparo l'anteprima…", 8, 186, COL.dim);
   testo(VERSIONE, 8, 4, COL.dim);
   ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
@@ -774,10 +1086,19 @@ function ciclo(t) {
   requestAnimationFrame(ciclo);
 }
 caricaTutto().then(async () => {
+  await rilevaApi();
   const s = leggi();
-  if (s) Object.assign(S, { costume: COSTUMI[s.costume] ? s.costume : "civile", cosmo: s.cosmo, stamina: s.stamina,
-                            settimana: s.settimana, anno: s.anno, nome: s.nome || "", aspetto: s.aspetto || null });
-  const valido = S.aspetto && stiliCapelli(S.aspetto.sesso).some(x => x.id === S.aspetto.capelli);
+  if (s) Object.assign(S, { costume: s.costume === "pegaso" ? "armatura" : (COSTUMI[s.costume] ? s.costume : "civile"),
+                            cosmo: s.cosmo, stamina: s.stamina, settimana: s.settimana, anno: s.anno,
+                            nome: s.nome || "", aspetto: s.aspetto || null, pgId: s.pgId || null });
+  if (API.online) {
+    // con il server: il personaggio salvato deve esistere ancora; l'aspetto viene dal suo id
+    if (S.pgId) {
+      try { await aggiornaPG(); S.aspetto = aspettiSalvati()[S.pgId] || S.aspetto; }
+      catch (e) { S.pgId = null; S.pg = null; S.aspetto = null; }
+    } else S.aspetto = null;                 // aspetto di una partita senza server: si sceglie il personaggio
+  }
+  const valido = S.aspetto && stiliCapelli(S.aspetto.sesso).some(x => x.id === S.aspetto.capelli) && (!API.online || S.pg);
   if (valido) {
     await costruisciCostumi();
     S.modo = "gioco";
@@ -785,12 +1106,12 @@ caricaTutto().then(async () => {
     else { const t = SCENE[PARTENZA.scena].taglio || 0; entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]); }
   } else {
     // nessun personaggio: creazione; la partita salvata (se c'è) riprende dopo la conferma
-    if (s && MONDO[s.scena]) { S.scena = MONDO[s.scena]; S.px = s.px; S.py = s.py; }
+    if (s && MONDO[s.scena] && (!API.online || S.pgId)) { S.scena = MONDO[s.scena]; S.px = s.px; S.py = s.py; }
     apriCreazione();
   }
   S.caricato = true; requestAnimationFrame(ciclo);
 }).catch(e => { disegnaCaricamento("Errore di caricamento: " + e); console.error(e); });
 
 // hook per i test automatici
-window.__gioco = { S, MONDO, K, IMG, CR, RAW, vaiScena, entraScena, apriCreazione, confermaCreazione };
+window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI };
 })();
