@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Fogli di controllo per l'output di corpi.py: per ogni tenuta (uomo + donna) le figure
-dei fogli A, B, C in righe, numerate nell'ordine di lettura, con il pivot (piedi) in
+dei fogli A, B, C, D in righe, numerate nell'ordine di lettura, con il pivot (piedi) in
 rosso e l'ancora della testa in azzurro. Servono per assegnare le pose (pose.json) e
 per verificare a occhio ritaglio e ancore.
 
@@ -16,7 +16,7 @@ def foglio_tenuta(cart, gruppi, dest, S):
     righe = []
     for g in gruppi:
         a = json.loads((cart / g / "atlante.json").read_text())
-        for fg in "ABC":
+        for fg in "ABCD":
             fr = [f for f in a["frames"] if f["foglio"] == fg]
             if fr:
                 righe.append((f"{g} {fg}", g, fr))

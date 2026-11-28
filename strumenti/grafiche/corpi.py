@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pipeline corpi: dai fogli Arena (corpo_{A,B,C}_{M,F}_{Tn}_{nome}.png, figure su verde)
+Pipeline corpi: dai fogli Arena (corpo_{A,B,C,D}_{M,F}_{Tn}_{nome}.png, figure su verde)
 a sprite nativi pronti per il motore, raggruppati per tenuta+sesso.
 
 Arena disegna su una tela di circa 480 px di larghezza e la ingrandisce di un fattore
@@ -31,7 +31,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-NOME = re.compile(r"corpo_([ABC])_([MF])_(T\d)_(\w+)\.png$")
+NOME = re.compile(r"corpo_([ABCD])_([MF])_(T\d)_(\w+)\.png$")
 MIN_PIXEL_FIGURA = 60     # pixel nativi sotto cui una componente e' rumore
 PASSO_MIN = 2.6           # passo di griglia minimo accettato (pixel del foglio)
 POSE_BASE = ["idle", "cammina_1", "cammina_2", "cammina_3", "cammina_4", "pugno", "parata", "cosmo",

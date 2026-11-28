@@ -1,0 +1,525 @@
+{
+ "tenuta": "F_T4_gold",
+ "palette": [
+  {
+   "rgb": "#1b1215",
+   "materiale": "contorno"
+  },
+  {
+   "rgb": "#7a4732",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#9a5e3f",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#bf7b51",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#c58257",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#22161e",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#413a3d",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#5e5757",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#77706d",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#98928b",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#ada7a2",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#a87c64",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#92644e",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#7e5242",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#674638",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#613627",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#513328",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#522619",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#42221b",
+   "materiale": "altro"
+  }
+ ],
+ "frames": [
+  {
+   "file": "A_01_idle.png",
+   "foglio": "A",
+   "indice": 1,
+   "posa": "idle",
+   "w": 46,
+   "h": 113,
+   "pivot": [
+    12,
+    112
+   ],
+   "testa": [
+    25,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_02_cammina_1.png",
+   "foglio": "A",
+   "indice": 2,
+   "posa": "cammina_1",
+   "w": 61,
+   "h": 113,
+   "pivot": [
+    45,
+    112
+   ],
+   "testa": [
+    32,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_03_cammina_2.png",
+   "foglio": "A",
+   "indice": 3,
+   "posa": "cammina_2",
+   "w": 55,
+   "h": 113,
+   "pivot": [
+    40,
+    112
+   ],
+   "testa": [
+    27,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_04_cammina_3.png",
+   "foglio": "A",
+   "indice": 4,
+   "posa": "cammina_3",
+   "w": 63,
+   "h": 113,
+   "pivot": [
+    47,
+    112
+   ],
+   "testa": [
+    34,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_05_cammina_4.png",
+   "foglio": "A",
+   "indice": 5,
+   "posa": "cammina_4",
+   "w": 57,
+   "h": 112,
+   "pivot": [
+    42,
+    111
+   ],
+   "testa": [
+    29,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_06_pugno.png",
+   "foglio": "A",
+   "indice": 6,
+   "posa": "pugno",
+   "w": 91,
+   "h": 110,
+   "pivot": [
+    6,
+    109
+   ],
+   "testa": [
+    41,
+    1
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_07_parata.png",
+   "foglio": "A",
+   "indice": 7,
+   "posa": "parata",
+   "w": 62,
+   "h": 111,
+   "pivot": [
+    5,
+    110
+   ],
+   "testa": [
+    30,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "A_08_cosmo.png",
+   "foglio": "A",
+   "indice": 8,
+   "posa": "cosmo",
+   "w": 63,
+   "h": 110,
+   "pivot": [
+    4,
+    109
+   ],
+   "testa": [
+    32,
+    0
+   ],
+   "sorgente": "corpo_A_F_T4_gold.png"
+  },
+  {
+   "file": "B_01_fronte_idle.png",
+   "foglio": "B",
+   "indice": 1,
+   "posa": "fronte_idle",
+   "w": 45,
+   "h": 113,
+   "pivot": [
+    12,
+    112
+   ],
+   "testa": [
+    23,
+    1
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_02_fronte_cammina_1.png",
+   "foglio": "B",
+   "indice": 2,
+   "posa": "fronte_cammina_1",
+   "w": 61,
+   "h": 113,
+   "pivot": [
+    46,
+    112
+   ],
+   "testa": [
+    32,
+    1
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_03_fronte_cammina_2.png",
+   "foglio": "B",
+   "indice": 3,
+   "posa": "fronte_cammina_2",
+   "w": 54,
+   "h": 113,
+   "pivot": [
+    39,
+    112
+   ],
+   "testa": [
+    26,
+    1
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_04_fronte_cammina_3.png",
+   "foglio": "B",
+   "indice": 4,
+   "posa": "fronte_cammina_3",
+   "w": 57,
+   "h": 113,
+   "pivot": [
+    44,
+    112
+   ],
+   "testa": [
+    30,
+    1
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_05_fronte_cammina_4.png",
+   "foglio": "B",
+   "indice": 5,
+   "posa": "fronte_cammina_4",
+   "w": 63,
+   "h": 113,
+   "pivot": [
+    47,
+    112
+   ],
+   "testa": [
+    34,
+    1
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_06_retro_idle.png",
+   "foglio": "B",
+   "indice": 6,
+   "posa": "retro_idle",
+   "w": 50,
+   "h": 113,
+   "pivot": [
+    24,
+    112
+   ],
+   "testa": [
+    24,
+    0
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_07_retro_cammina_1.png",
+   "foglio": "B",
+   "indice": 7,
+   "posa": "retro_cammina_1",
+   "w": 56,
+   "h": 113,
+   "pivot": [
+    44,
+    112
+   ],
+   "testa": [
+    28,
+    0
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_08_retro_cammina_2.png",
+   "foglio": "B",
+   "indice": 8,
+   "posa": "retro_cammina_2",
+   "w": 54,
+   "h": 113,
+   "pivot": [
+    33,
+    112
+   ],
+   "testa": [
+    26,
+    0
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_09_retro_cammina_3.png",
+   "foglio": "B",
+   "indice": 9,
+   "posa": "retro_cammina_3",
+   "w": 55,
+   "h": 113,
+   "pivot": [
+    38,
+    112
+   ],
+   "testa": [
+    23,
+    0
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "B_10_retro_cammina_4.png",
+   "foglio": "B",
+   "indice": 10,
+   "posa": "retro_cammina_4",
+   "w": 63,
+   "h": 113,
+   "pivot": [
+    47,
+    112
+   ],
+   "testa": [
+    32,
+    0
+   ],
+   "sorgente": "corpo_B_F_T4_gold.png"
+  },
+  {
+   "file": "C_01_cammina_extra.png",
+   "foglio": "C",
+   "indice": 1,
+   "posa": "cammina_extra",
+   "w": 55,
+   "h": 113,
+   "pivot": [
+    40,
+    112
+   ],
+   "testa": [
+    25,
+    1
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_02_colpito.png",
+   "foglio": "C",
+   "indice": 2,
+   "posa": "colpito",
+   "w": 60,
+   "h": 110,
+   "pivot": [
+    22,
+    109
+   ],
+   "testa": [
+    13,
+    0
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_03_a_terra.png",
+   "foglio": "C",
+   "indice": 3,
+   "posa": "a_terra",
+   "w": 122,
+   "h": 30,
+   "pivot": [
+    64,
+    29
+   ],
+   "testa": [
+    109,
+    5
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_04_in_ginocchio.png",
+   "foglio": "C",
+   "indice": 4,
+   "posa": "in_ginocchio",
+   "w": 74,
+   "h": 75,
+   "pivot": [
+    34,
+    74
+   ],
+   "testa": [
+    64,
+    0
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_05_raccogli.png",
+   "foglio": "C",
+   "indice": 5,
+   "posa": "raccogli",
+   "w": 66,
+   "h": 92,
+   "pivot": [
+    26,
+    91
+   ],
+   "testa": [
+    56,
+    0
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_06_usa.png",
+   "foglio": "C",
+   "indice": 6,
+   "posa": "usa",
+   "w": 91,
+   "h": 109,
+   "pivot": [
+    6,
+    108
+   ],
+   "testa": [
+    41,
+    1
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_07_parla.png",
+   "foglio": "C",
+   "indice": 7,
+   "posa": "parla",
+   "w": 71,
+   "h": 112,
+   "pivot": [
+    5,
+    111
+   ],
+   "testa": [
+    30,
+    1
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  },
+  {
+   "file": "C_08_vittoria.png",
+   "foglio": "C",
+   "indice": 8,
+   "posa": "vittoria",
+   "w": 62,
+   "h": 118,
+   "pivot": [
+    4,
+    117
+   ],
+   "testa": [
+    56,
+    0
+   ],
+   "sorgente": "corpo_C_F_T4_gold.png"
+  }
+ ]
+}

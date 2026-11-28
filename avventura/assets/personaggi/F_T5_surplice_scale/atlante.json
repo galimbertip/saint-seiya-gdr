@@ -1,0 +1,559 @@
+{
+ "tenuta": "F_T5_surplice_scale",
+ "palette": [
+  {
+   "rgb": "#131013",
+   "materiale": "contorno"
+  },
+  {
+   "rgb": "#7d492e",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#9a5d3c",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#bb7649",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#ca8659",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#100d14",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#323138",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#403f47",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#55565c",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#65676e",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#828489",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#a98164",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#89624a",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#754e3c",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#59412f",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#62331e",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#4f3121",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#522514",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#422418",
+   "materiale": "altro"
+  }
+ ],
+ "frames": [
+  {
+   "file": "A_01_idle.png",
+   "foglio": "A",
+   "indice": 1,
+   "posa": "idle",
+   "w": 47,
+   "h": 112,
+   "pivot": [
+    18,
+    111
+   ],
+   "testa": [
+    30,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_02_cammina_1.png",
+   "foglio": "A",
+   "indice": 2,
+   "posa": "cammina_1",
+   "w": 64,
+   "h": 109,
+   "pivot": [
+    30,
+    108
+   ],
+   "testa": [
+    32,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_03_cammina_2.png",
+   "foglio": "A",
+   "indice": 3,
+   "posa": "cammina_2",
+   "w": 44,
+   "h": 111,
+   "pivot": [
+    34,
+    110
+   ],
+   "testa": [
+    30,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_04_cammina_3.png",
+   "foglio": "A",
+   "indice": 4,
+   "posa": "cammina_3",
+   "w": 61,
+   "h": 111,
+   "pivot": [
+    46,
+    110
+   ],
+   "testa": [
+    33,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_05_cammina_4.png",
+   "foglio": "A",
+   "indice": 5,
+   "posa": "cammina_4",
+   "w": 52,
+   "h": 111,
+   "pivot": [
+    42,
+    110
+   ],
+   "testa": [
+    29,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_06_cammina_5.png",
+   "foglio": "A",
+   "indice": 6,
+   "posa": "cammina_5",
+   "w": 58,
+   "h": 109,
+   "pivot": [
+    44,
+    108
+   ],
+   "testa": [
+    29,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_07_cammina_6.png",
+   "foglio": "A",
+   "indice": 7,
+   "posa": "cammina_6",
+   "w": 47,
+   "h": 110,
+   "pivot": [
+    36,
+    109
+   ],
+   "testa": [
+    30,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_08_pugno.png",
+   "foglio": "A",
+   "indice": 8,
+   "posa": "pugno",
+   "w": 83,
+   "h": 107,
+   "pivot": [
+    4,
+    106
+   ],
+   "testa": [
+    36,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_09_parata.png",
+   "foglio": "A",
+   "indice": 9,
+   "posa": "parata",
+   "w": 65,
+   "h": 105,
+   "pivot": [
+    5,
+    104
+   ],
+   "testa": [
+    42,
+    0
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "A_10_cosmo.png",
+   "foglio": "A",
+   "indice": 10,
+   "posa": "cosmo",
+   "w": 69,
+   "h": 102,
+   "pivot": [
+    32,
+    101
+   ],
+   "testa": [
+    41,
+    1
+   ],
+   "sorgente": "corpo_A_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_01_fronte_idle.png",
+   "foglio": "B",
+   "indice": 1,
+   "posa": "fronte_idle",
+   "w": 53,
+   "h": 112,
+   "pivot": [
+    13,
+    111
+   ],
+   "testa": [
+    27,
+    1
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_02_fronte_cammina_1.png",
+   "foglio": "B",
+   "indice": 2,
+   "posa": "fronte_cammina_1",
+   "w": 64,
+   "h": 108,
+   "pivot": [
+    30,
+    107
+   ],
+   "testa": [
+    31,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_03_fronte_cammina_2.png",
+   "foglio": "B",
+   "indice": 3,
+   "posa": "fronte_cammina_2",
+   "w": 44,
+   "h": 110,
+   "pivot": [
+    32,
+    109
+   ],
+   "testa": [
+    29,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_04_fronte_cammina_3.png",
+   "foglio": "B",
+   "indice": 4,
+   "posa": "fronte_cammina_3",
+   "w": 60,
+   "h": 110,
+   "pivot": [
+    46,
+    109
+   ],
+   "testa": [
+    33,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_05_fronte_cammina_4.png",
+   "foglio": "B",
+   "indice": 5,
+   "posa": "fronte_cammina_4",
+   "w": 52,
+   "h": 110,
+   "pivot": [
+    42,
+    109
+   ],
+   "testa": [
+    29,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_06_retro_idle.png",
+   "foglio": "B",
+   "indice": 6,
+   "posa": "retro_idle",
+   "w": 52,
+   "h": 108,
+   "pivot": [
+    26,
+    107
+   ],
+   "testa": [
+    26,
+    1
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_07_retro_cammina_1.png",
+   "foglio": "B",
+   "indice": 7,
+   "posa": "retro_cammina_1",
+   "w": 49,
+   "h": 109,
+   "pivot": [
+    26,
+    108
+   ],
+   "testa": [
+    27,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_08_retro_cammina_2.png",
+   "foglio": "B",
+   "indice": 8,
+   "posa": "retro_cammina_2",
+   "w": 65,
+   "h": 106,
+   "pivot": [
+    6,
+    105
+   ],
+   "testa": [
+    36,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_09_retro_cammina_3.png",
+   "foglio": "B",
+   "indice": 9,
+   "posa": "retro_cammina_3",
+   "w": 65,
+   "h": 104,
+   "pivot": [
+    6,
+    103
+   ],
+   "testa": [
+    37,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "B_10_retro_cammina_4.png",
+   "foglio": "B",
+   "indice": 10,
+   "posa": "retro_cammina_4",
+   "w": 66,
+   "h": 102,
+   "pivot": [
+    33,
+    101
+   ],
+   "testa": [
+    40,
+    0
+   ],
+   "sorgente": "corpo_B_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_01_cammina_extra.png",
+   "foglio": "C",
+   "indice": 1,
+   "posa": "cammina_extra",
+   "w": 59,
+   "h": 113,
+   "pivot": [
+    46,
+    112
+   ],
+   "testa": [
+    31,
+    1
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_02_colpito.png",
+   "foglio": "C",
+   "indice": 2,
+   "posa": "colpito",
+   "w": 77,
+   "h": 111,
+   "pivot": [
+    32,
+    110
+   ],
+   "testa": [
+    18,
+    0
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_03_a_terra.png",
+   "foglio": "C",
+   "indice": 3,
+   "posa": "a_terra",
+   "w": 124,
+   "h": 43,
+   "pivot": [
+    94,
+    42
+   ],
+   "testa": [
+    87,
+    0
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_04_in_ginocchio.png",
+   "foglio": "C",
+   "indice": 4,
+   "posa": "in_ginocchio",
+   "w": 71,
+   "h": 83,
+   "pivot": [
+    36,
+    82
+   ],
+   "testa": [
+    61,
+    1
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_05_raccogli.png",
+   "foglio": "C",
+   "indice": 5,
+   "posa": "raccogli",
+   "w": 74,
+   "h": 85,
+   "pivot": [
+    9,
+    84
+   ],
+   "testa": [
+    64,
+    0
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_06_usa.png",
+   "foglio": "C",
+   "indice": 6,
+   "posa": "usa",
+   "w": 84,
+   "h": 112,
+   "pivot": [
+    8,
+    111
+   ],
+   "testa": [
+    31,
+    0
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_07_parla.png",
+   "foglio": "C",
+   "indice": 7,
+   "posa": "parla",
+   "w": 68,
+   "h": 113,
+   "pivot": [
+    22,
+    112
+   ],
+   "testa": [
+    30,
+    0
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  },
+  {
+   "file": "C_08_vittoria.png",
+   "foglio": "C",
+   "indice": 8,
+   "posa": "vittoria",
+   "w": 60,
+   "h": 120,
+   "pivot": [
+    8,
+    119
+   ],
+   "testa": [
+    51,
+    0
+   ],
+   "sorgente": "corpo_C_F_T5_surplice_scale.png"
+  }
+ ]
+}

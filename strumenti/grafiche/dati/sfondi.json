@@ -1,0 +1,14 @@
+{
+ "_nota": "Sfondo del prototipo (avventura/assets/scene) -> originale Arena 1376x768 da cui deriva. Abbinamento verificato confrontando le immagini.",
+ "sfondo_arena.png": "15_arena_santuario.png",
+ "sfondo_camera_personale.png": "18_camera_cavaliere.png",
+ "sfondo_casa_oro_ingresso.png": "08_case_oro_esterno.png",
+ "sfondo_casa_oro_interno.png": "14_interno_casa_oro.png",
+ "sfondo_centro_allenamento.png": "16_centro_allenamento.png",
+ "sfondo_colle_villaggio.png": "01_viale_dodici_case.png",
+ "sfondo_piazza_grande_tempio.png": "07_piazza_grande_tempio.png",
+ "sfondo_sala_grande_sacerdote.png": "12_sala_grande_sacerdote.png",
+ "sfondo_scalinata_12_case.png": "13_scalinata_dodici_case_esterno.png",
+ "sfondo_taverna.png": "09_taverna.png",
+ "sfondo_tempio_athena_interno.png": "02_grande_tempio_atena.png"
+}

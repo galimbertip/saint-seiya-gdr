@@ -1,8 +1,13 @@
 // Saint Seiya: Sacro Imperio — motore avventura grafica (prototipo)
-// Schermo logico 320x240: scena 320x180 + pannello comandi 60 px.
+// Schermo logico 640x400: scena 640x288 + pannello comandi 112 px.
+// L'interfaccia (HUD, pannello, testi, cursore) è disegnata in uno spazio 320x200
+// ingrandito 2x, così resta "a blocchi" come nelle avventure VGA; scena e personaggi
+// sono a piena risoluzione 640.
 (() => {
 "use strict";
-const W = 320, H = 240, SH = 180, K = 320 / 1376;
+const W = 640, H = 400, SH = 288, K = 640 / 1376;     // mondo
+const U = 2, UW = W / U, UH = H / U, USH = SH / U;     // interfaccia (320x200, scena 144)
+const ALT_RIF = 128;    // altezza in pixel (scala 1.0) del personaggio in posa ferma
 const FONT = '8px "Tiny5", monospace';
 const cv = document.getElementById("schermo");
 const ctx = cv.getContext("2d");
@@ -20,10 +25,17 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
+// Costumi del protagonista: gruppo di sprite (assets/personaggi/<gruppo>) e tinte
+// runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
+const COSTUMI = {
+  civile: { gruppo: "M_T1_tunica", tinte: {} },
+  pegaso: { gruppo: "M_T2_bronze", tinte: { metallo: "#dfe8f6" } }
+};
+const SALVA_CHIAVE = "ss_proto2";   // nuova chiave: le posizioni del vecchio 320x180 non valgono più
 
 // ---------- stato ----------
 const S = {
-  scena: null, px: 0, py: 0, verso: 1, costume: "civile",
+  scena: null, px: 0, py: 0, verso: 1, vista: "lato", costume: "civile",
   cosmo: 120, cosmoMax: 163, stamina: 80, staminaMax: 100, settimana: 12, anno: 1,
   verbo: null, mouse: { x: 0, y: 0, dentro: false }, hover: null,
   camm: null, camminaT: 0, anim: null, timer: [],
@@ -34,17 +46,60 @@ const S = {
 // ---------- conversione dati scene ----------
 const MONDO = {};
 for (const [id, d] of Object.entries(SCENE)) {
-  const conv = p => [p[0] * K, p[1] * K];
+  const t = d.taglio || 0;
+  const conv = p => [p[0] * K, (p[1] - t) * K];
   MONDO[id] = {
-    id, nome: d.nome, img: d.img,
+    id, nome: d.nome, img: d.img, taglio: t,
     walk: d.walk.map(conv),
-    scala: [d.scala[0] * K, d.scala[1], d.scala[2] * K, d.scala[3]],
+    scala: [(d.scala[0] - t) * K, d.scala[1], (d.scala[2] - t) * K, d.scala[3]],
     hotspot: d.hotspot.map(h => ({
-      ...h, rl: h.r.map(v => v * K),
+      ...h, rl: [h.r[0] * K, (h.r[1] - t) * K, h.r[2] * K, h.r[3] * K],
       appr: h.approach ? conv(h.approach) : null,
-      exitL: h.exit ? { a: h.exit.a, pos: conv(h.exit.pos) } : null
+      // la posizione d'arrivo è nella scena di destinazione: si converte con il SUO taglio
+      exitL: h.exit ? { a: h.exit.a, pos: [h.exit.pos[0] * K, (h.exit.pos[1] - (SCENE[h.exit.a].taglio || 0)) * K] } : null
     }))
   };
+}
+
+// ---------- ricolorazione (stessa regola dello script di anteprima) ----------
+function hexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function rgbHls(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, l, 0];
+  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6 < 0 ? h / 6 + 1 : h / 6, l, s];
+}
+function hlsRgb(h, l, s) {
+  if (s === 0) return [l, l, l].map(v => Math.round(v * 255));
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255));
+}
+// mappa colore-originale -> colore-nuovo per i materiali con una tinta
+function mappaTinte(palette, tinte) {
+  const m = new Map();
+  for (const [mat, tgt] of Object.entries(tinte)) {
+    const cols = palette.filter(p => p.materiale === mat).map(p => hexRgb(p.rgb));
+    if (!cols.length) continue;
+    const L = cols.map(c => rgbHls(...c)[1]), lm = L.reduce((a, b) => a + b, 0) / L.length;
+    const [th, tl, ts] = rgbHls(...hexRgb(tgt));
+    cols.forEach((c, i) => m.set(c.join(","), hlsRgb(th, Math.min(0.95, Math.max(0.05, L[i] + (tl - lm) * 0.8)), ts)));
+  }
+  return m;
+}
+function ricolora(img, mappa) {
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+  if (!mappa.size) return c;
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const n = mappa.get(p[i] + "," + p[i + 1] + "," + p[i + 2]);
+    if (n) { p[i] = n[0]; p[i + 1] = n[1]; p[i + 2] = n[2]; }
+  }
+  x.putImageData(d, 0, 0); return c;
 }
 
 // ---------- caricamento ----------
@@ -52,22 +107,44 @@ const IMG = { scene: {}, sprite: {} };
 function carica(src) {
   return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(src); i.src = src; });
 }
+// pose del motore <- nomi delle pose negli atlanti (pipeline strumenti/grafiche/corpi.py)
+function posePerNome(frames) {
+  const idx = nome => frames.map((f, i) => f.posa === nome ? i : -1).filter(i => i >= 0);
+  const serie = pre => frames.map((f, i) => [f.posa, i])
+    .filter(([p]) => new RegExp("^" + pre + "_\\d+$").test(p))
+    .sort((a, b) => +a[0].split("_").pop() - +b[0].split("_").pop()).map(x => x[1]);
+  return {
+    fermo: idx("idle"), cammina: serie("cammina"),
+    fronte_fermo: idx("fronte_idle"), fronte_cammina: serie("fronte_cammina"),
+    retro_fermo: idx("retro_idle"), retro_cammina: serie("retro_cammina"),
+    attacco: idx("pugno"), parata: idx("parata"), carica: idx("cosmo"),
+    vittoria: idx("vittoria"), ko: idx("a_terra"), colpito: idx("colpito")
+  };
+}
+async function caricaCostume(nome) {
+  const cfg = COSTUMI[nome], base = `assets/personaggi/${cfg.gruppo}/`;
+  const at = await fetch(base + "atlante.json").then(r => r.json());
+  const mappa = mappaTinte(at.palette, cfg.tinte);
+  const frames = await Promise.all(at.frames.map(f => carica(base + f.file)
+    .then(img => ({ img: ricolora(img, mappa), w: f.w, h: f.h, pivot: f.pivot, testa: f.testa, posa: f.posa }))));
+  const pose = posePerNome(frames);
+  if (!pose.fermo.length) throw new Error(`${cfg.gruppo}: manca la posa idle`);
+  IMG.sprite[nome] = { pose, frames, fattore: ALT_RIF / frames[pose.fermo[0]].h };
+}
 async function caricaTutto() {
   disegnaCaricamento("Caricamento…");
   try { await document.fonts.load(FONT); } catch (e) {}
   const lavori = [];
   for (const sc of Object.values(MONDO)) lavori.push(carica("assets/scene/" + sc.img).then(i => IMG.scene[sc.id] = i));
-  for (const nome of ["civile", "pegaso"]) {
-    lavori.push(fetch(`assets/sprite/${nome}/atlante.json`).then(r => r.json()).then(async at => {
-      const frames = await Promise.all(at.fotogrammi.map(f => carica(`assets/sprite/${nome}/${f.file}`).then(img => ({ img, w: f.w, h: f.h, pivot: f.pivot }))));
-      IMG.sprite[nome] = { pose: at.pose, frames };
-    }));
-  }
+  for (const nome of Object.keys(COSTUMI)) lavori.push(caricaCostume(nome));
   await Promise.all(lavori);
 }
+function ui() { ctx.setTransform(U, 0, 0, U, 0, 0); }
+function mondo() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
 function disegnaCaricamento(t) {
-  ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
-  ctx.font = FONT; ctx.fillStyle = COL.testo; ctx.textBaseline = "top"; ctx.fillText(t, 118, 112);
+  mondo(); ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
+  ui(); ctx.font = FONT; ctx.fillStyle = COL.testo; ctx.textBaseline = "top";
+  ctx.fillText(t, Math.round((UW - ctx.measureText(t).width) / 2), 96);
 }
 
 // ---------- geometria ----------
@@ -111,7 +188,7 @@ function hotspotA(x, y) {
 // ---------- scene ----------
 function entraScena(id, pos, senzaBanner) {
   S.scena = MONDO[id];
-  S.px = pos[0]; S.py = pos[1]; S.camm = null; S.hover = null;
+  S.px = pos[0]; S.py = pos[1]; S.camm = null; S.hover = null; S.vista = "lato";
   [S.px, S.py] = vicino(S.px, S.py, S.scena.walk);
   if (!senzaBanner) S.banner = { s: S.scena.nome, t: 2.4 };
   salva();
@@ -128,14 +205,14 @@ function dissolvenza(cb) {
 // ---------- salvataggio locale ----------
 function salva() {
   try {
-    localStorage.setItem("ss_proto", JSON.stringify({ scena: S.scena.id, px: S.px, py: S.py, costume: S.costume,
+    localStorage.setItem(SALVA_CHIAVE, JSON.stringify({ scena: S.scena.id, px: S.px, py: S.py, costume: S.costume,
       cosmo: S.cosmo, stamina: S.stamina, settimana: S.settimana, anno: S.anno }));
   } catch (e) {}
 }
 function leggi() {
   try {
-    if (location.search.includes("nuovo")) { localStorage.removeItem("ss_proto"); return null; }
-    return JSON.parse(localStorage.getItem("ss_proto") || "null");
+    if (location.search.includes("nuovo")) { localStorage.removeItem(SALVA_CHIAVE); return null; }
+    return JSON.parse(localStorage.getItem(SALVA_CHIAVE) || "null");
   } catch (e) { return null; }
 }
 
@@ -157,8 +234,8 @@ function testoClick() {
 function dopo(sec, fn) { S.timer.push({ t: sec, fn }); }
 
 // ---------- azioni ----------
-function animazione(tipo, dur) { S.anim = { tipo, fino: now() + dur, t0: now() }; }
 const now = () => performance.now() / 1000;
+function animazione(tipo, dur) { S.anim = { tipo, fino: now() + dur, t0: now() }; S.vista = "lato"; }
 
 const EFFETTI = {
   __riposa__() {
@@ -221,34 +298,32 @@ function puntoApproccio(h) {
   const [x, y, w, hh] = h.rl;
   return [x + w / 2, y + hh];
 }
+function guardaVerso(h) { const [x, , w] = h.rl; S.verso = (x + w / 2) >= S.px ? 1 : -1; S.vista = "lato"; }
 function eseguiVerbo(h, v) {
-  if (v === "guarda") {
-    const [x] = h.rl; S.verso = (x + h.rl[2] / 2) >= S.px ? 1 : -1;
-    parla(h.guarda || DEF.guarda); return;
-  }
+  if (v === "guarda") { guardaVerso(h); parla(h.guarda || DEF.guarda); return; }
   const [ax, ay] = puntoApproccio(h);
   camminaA(ax, ay, () => azione(h, v));
 }
 function azione(h, v) {
-  const [x, , w] = h.rl; S.verso = (x + w / 2) >= S.px ? 1 : -1;
+  guardaVerso(h);
   if (h.exitL && ["vai", "apri", "spingi", "usa"].includes(v)) { vaiScena(h.exitL); return; }
-  let r = h[v];
+  const r = h[v];
   if (typeof r === "string" && r.startsWith("__")) { EFFETTI[r](); return; }
   parla(r || DEF[v]);
 }
 
 // ---------- input ----------
+// pannello in coordinate interfaccia (320x200); la scena finisce a USH = 144
 const PANNELLO = {
-  verbi: VERBI.map((v, i) => ({ id: v[0], nome: v[1], x: 8 + Math.floor(i / 4) * 50, y: 184 + (i % 4) * 13, w: 48, h: 12 }))
+  verbi: VERBI.map((v, i) => ({ id: v[0], nome: v[1], x: 8 + Math.floor(i / 4) * 50, y: USH + 4 + (i % 4) * 13, w: 48, h: 12 }))
 };
 function posMouse(e) {
   const r = cv.getBoundingClientRect();
   return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
 }
+const dentro = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 cv.addEventListener("contextmenu", e => e.preventDefault());
-cv.addEventListener("pointermove", e => {
-  const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
-});
+cv.addEventListener("pointermove", e => { const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true }; });
 cv.addEventListener("pointerleave", () => { S.mouse.dentro = false; });
 cv.addEventListener("pointerdown", e => {
   e.preventDefault();
@@ -256,7 +331,7 @@ cv.addEventListener("pointerdown", e => {
   const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
   if (e.button === 2) { S.verbo = null; return; }
   if (S.fade.dir !== 0) return;
-  if (S.debug) console.log("click", Math.round(p.x / K), Math.round(p.y / K), "(sorgente)", p.x.toFixed(1), p.y.toFixed(1));
+  if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
   if (testoClick()) return;
   if (S.occupato) return;
   if (p.y < SH) {
@@ -264,9 +339,8 @@ cv.addEventListener("pointerdown", e => {
     if (h) { const v = S.verbo || (h.exitL ? "vai" : "guarda"); S.verbo = null; eseguiVerbo(h, v); }
     else { S.verbo = null; camminaA(p.x, p.y); }
   } else {
-    for (const b of PANNELLO.verbi) {
-      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { S.verbo = S.verbo === b.id ? null : b.id; return; }
-    }
+    const ux = p.x / U, uy = p.y / U;
+    for (const b of PANNELLO.verbi) if (dentro(b, ux, uy)) { S.verbo = S.verbo === b.id ? null : b.id; return; }
   }
 });
 addEventListener("keydown", e => { if (e.key === "d" || e.key === "D") S.debug = !S.debug; });
@@ -274,24 +348,33 @@ addEventListener("keydown", e => { if (e.key === "d" || e.key === "D") S.debug =
 function adattaSchermo() {
   const iw = innerWidth, ih = innerHeight;
   let s = Math.floor(Math.min(iw / W, ih / H));
-  if (s < 1) s = Math.min(iw / W, ih / H); // schermi molto piccoli: scala frazionaria
+  if (s < 1) s = Math.min(iw / W, ih / H); // schermi più piccoli di 640x400: scala frazionaria
   cv.style.width = Math.round(W * s) + "px"; cv.style.height = Math.round(H * s) + "px";
 }
 addEventListener("resize", adattaSchermo); adattaSchermo();
 
 // ---------- aggiornamento ----------
-function sequenzaCamminata(set) {
-  const fermo = set.pose.fermo[0], c = set.pose.cammina;
-  return c.length >= 4 ? c : [fermo, c[0], fermo, c[1]];
+function seq(set, nome, ripiego) {
+  const L = set.pose[nome];
+  return L && L.length ? L : set.pose[ripiego];
+}
+function cicloCammina(set, nome) {
+  const c = seq(set, nome, "cammina");
+  if (c.length >= 3) return c;
+  const f = set.pose.fermo[0];                     // 1-2 fotogrammi: alterna con la posa ferma
+  return c.length === 2 ? [f, c[0], f, c[1]] : [f, c[0]];
 }
 function frameCorrente() {
   const set = IMG.sprite[S.costume], t = now();
   if (S.anim && t < S.anim.fino) {
-    const L = set.pose[S.anim.tipo] || set.pose.fermo;
+    const L = seq(set, S.anim.tipo, "fermo");
     return set.frames[L[Math.floor((t - S.anim.t0) * 6) % L.length]];
   }
-  if (S.camm) { const seq = sequenzaCamminata(set); return set.frames[seq[Math.floor(S.camminaT * 8) % seq.length]]; }
-  return set.frames[set.pose.fermo[0]];
+  if (S.camm) {
+    const c = cicloCammina(set, S.vista === "lato" ? "cammina" : S.vista + "_cammina");
+    return set.frames[c[Math.floor(S.camminaT * 8) % c.length]];
+  }
+  return set.frames[seq(set, S.vista === "lato" ? "fermo" : S.vista + "_fermo", "fermo")[0]];
 }
 function aggiorna(dt) {
   if (S.fade.dir !== 0) {
@@ -301,9 +384,11 @@ function aggiorna(dt) {
   }
   for (let i = S.timer.length - 1; i >= 0; i--) { S.timer[i].t -= dt; if (S.timer[i].t <= 0) { const f = S.timer[i].fn; S.timer.splice(i, 1); f(); } }
   if (S.camm) {
-    const sc = scalaA(S.py), v = Math.max(34, 85 * sc), c = S.camm;
+    const sc = scalaA(S.py), v = Math.max(68, 170 * sc), c = S.camm;
     const dx = c.tx - S.px, dy = c.ty - S.py, d = Math.hypot(dx, dy), passo = v * dt;
     S.camminaT += dt;
+    // vista: di fronte se scende verso lo schermo, di schiena se sale, altrimenti di lato
+    if (d > 1) S.vista = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? "fronte" : "retro") : "lato";
     if (d <= passo) { S.px = c.tx; S.py = c.ty; S.camm = null; S.camminaT = 0; if (c.fine) c.fine(); }
     else { S.px += dx / d * passo; S.py += dy / d * passo; if (Math.abs(dx) > 0.3) S.verso = dx >= 0 ? 1 : -1; }
   }
@@ -313,12 +398,32 @@ function aggiorna(dt) {
     if (S.testo.t > tot) prossimoTesto();
   }
   if (S.banner.t > 0) S.banner.t -= dt;
-  // hover
   S.hover = null;
   if (S.mouse.dentro && S.mouse.y < SH && !S.occupato && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
 }
 
-// ---------- disegno ----------
+// ---------- disegno: mondo ----------
+function disegnaScena() {
+  const img = IMG.scene[S.scena.id], sy = S.scena.taglio * img.height / 768;
+  ctx.drawImage(img, 0, sy, img.width, SH * img.width / W, 0, 0, W, SH);
+}
+function disegnaSprite() {
+  const set = IMG.sprite[S.costume], f = frameCorrente(), s = scalaA(S.py) * set.fattore;
+  const dw = Math.round(f.w * s), dh = Math.round(f.h * s);
+  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath();
+  ctx.ellipse(Math.round(S.px), Math.round(S.py), ALT_RIF * 0.15 * s / set.fattore + 3, ALT_RIF * 0.035 * s / set.fattore + 1, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(Math.round(S.px), Math.round(S.py)); ctx.scale(S.verso, 1);
+  ctx.drawImage(f.img, -Math.round(f.pivot[0] * s), -dh, dw, dh); ctx.restore();
+}
+function disegnaDebug() {
+  ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 1; ctx.beginPath();
+  S.scena.walk.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+  for (const h of S.scena.hotspot) {
+    ctx.strokeStyle = h.exitL ? "#ffdd00" : (h.floor ? "#8888ff" : "#ff3030"); ctx.strokeRect(h.rl[0] + .5, h.rl[1] + .5, h.rl[2], h.rl[3]);
+  }
+}
+
+// ---------- disegno: interfaccia (spazio 320x200) ----------
 function box(x, y, w, h, fill) {
   ctx.fillStyle = fill || COL.navy; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = COL.oro;
@@ -338,15 +443,8 @@ function barra(x, y, w, h, frac, c1, c2) {
   const n = Math.floor(w / 6), pieni = Math.round(n * Math.max(0, Math.min(1, frac)));
   for (let i = 0; i < n; i++) { ctx.fillStyle = i < pieni ? (i < n / 2 ? c1 : c2) : "#1b1d33"; ctx.fillRect(x + 1 + i * 6, y + 1, 5, h - 2); }
 }
-function disegnaSprite() {
-  const f = frameCorrente(), s = scalaA(S.py);
-  const dw = Math.round(f.w * s), dh = Math.round(f.h * s);
-  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(Math.round(S.px), Math.round(S.py), 9 * s + 2, 2.2 * s + 0.6, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(Math.round(S.px), Math.round(S.py)); ctx.scale(S.verso, 1);
-  ctx.drawImage(f.img, -Math.round(f.pivot[0] * s), -dh, dw, dh); ctx.restore();
-}
 function disegnaHUD() {
-  box(4, 4, 128, 27); ctx.font = FONT;
+  box(4, 4, 128, 27);
   testo("COSMO", 9, 7, COL.ciano); barra(46, 7, 80, 7, S.cosmo / S.cosmoMax, "#6a5acd", "#b9b4f2");
   testo("STAMINA", 9, 18, COL.verde); barra(46, 18, 80, 7, S.stamina / S.staminaMax, "#3da35d", "#a6e68a");
   box(238, 4, 78, 27);
@@ -356,65 +454,62 @@ function disegnaHUD() {
   testo("SETT. " + S.settimana, 263, 8, COL.testo); testo("ANNO " + S.anno, 263, 18, COL.dim);
 }
 function disegnaPannello() {
-  ctx.fillStyle = COL.navy; ctx.fillRect(0, SH, W, H - SH);
-  ctx.fillStyle = COL.oro; ctx.fillRect(0, SH, W, 1);
-  ctx.font = FONT;
+  const Y = USH;                                   // il pannello occupa le righe 144..199
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, Y, UW, UH - Y);
+  ctx.fillStyle = COL.oro; ctx.fillRect(0, Y, UW, 1);
+  const ux = S.mouse.x / U, uy = S.mouse.y / U;
   for (const b of PANNELLO.verbi) {
-    const sel = S.verbo === b.id, ov = S.mouse.dentro && S.mouse.x >= b.x && S.mouse.x <= b.x + b.w && S.mouse.y >= b.y && S.mouse.y <= b.y + b.h;
+    const sel = S.verbo === b.id, ov = S.mouse.dentro && dentro(b, ux, uy);
     ctx.fillStyle = sel ? "#3a3016" : COL.navy2; ctx.fillRect(b.x, b.y, b.w, b.h);
-    testo(b.nome, b.x + 4, b.y + 3, sel ? COL.oroChiaro : (ov ? COL.oroChiaro : COL.testo));
+    testo(b.nome, b.x + 4, b.y + 3, sel || ov ? COL.oroChiaro : COL.testo);
   }
-  // finestra dialogo
-  box(110, 183, 124, 54);
+  // finestra dialogo: intestazione + 5 righe
+  box(110, Y + 2, 124, 54);
   let intest = "", corpo = "", col = COL.dim;
   if (S.testo) {
     intest = S.testo.chi + ":"; col = COL.oroChiaro;
-    const n = Math.floor(S.testo.t * 45); corpo = S.testo.s.slice(0, n);
+    corpo = S.testo.s.slice(0, Math.floor(S.testo.t * 45));
   } else {
     const h = S.hover;
     if (S.verbo) intest = NOMI_VERBO[S.verbo] + (h ? " " + h.nome : "");
     else if (h) intest = (h.exitL ? "Vai a " : "Guarda ") + h.nome;
     col = COL.ciano;
   }
-  testo(intest, 115, 187, col);
-  if (corpo) righe(corpo, 114).slice(0, 5).forEach((r, i) => testo(r, 115, 197 + i * 8, COL.testo));
+  testo(intest, 115, Y + 5, col);
+  if (corpo) righe(corpo, 114).slice(0, 5).forEach((r, i) => testo(r, 115, Y + 14 + i * 8, COL.testo));
   // inventario
-  box(240, 183, 76, 54);
-  testo("INVENTARIO", 252, 186, COL.dim);
-  for (let i = 0; i < 2; i++) { ctx.fillStyle = COL.navy2; ctx.fillRect(246 + i * 28, 199, 24, 24); testo("+", 256 + i * 28, 207, "#3b3a5a"); }
-  ctx.fillStyle = COL.oro; ctx.fillRect(303, 202, 7, 2); ctx.fillRect(304, 200, 5, 2); ctx.fillRect(305, 198, 3, 2);
-  ctx.fillRect(303, 218, 7, 2); ctx.fillRect(304, 220, 5, 2); ctx.fillRect(305, 222, 3, 2);
+  box(240, Y + 2, 76, 54);
+  testo("INVENTARIO", 252, Y + 5, COL.dim);
+  for (let i = 0; i < 2; i++) { ctx.fillStyle = COL.navy2; ctx.fillRect(246 + i * 28, Y + 18, 24, 24); testo("+", 256 + i * 28, Y + 26, "#3b3a5a"); }
+  ctx.fillStyle = COL.oro;
+  ctx.fillRect(303, Y + 21, 7, 2); ctx.fillRect(304, Y + 19, 5, 2); ctx.fillRect(305, Y + 17, 3, 2);
+  ctx.fillRect(303, Y + 37, 7, 2); ctx.fillRect(304, Y + 39, 5, 2); ctx.fillRect(305, Y + 41, 3, 2);
 }
 function disegnaCursore() {
   if (!S.mouse.dentro || S.fade.dir !== 0) return;
-  const x = Math.round(S.mouse.x), y = Math.round(S.mouse.y);
+  const x = Math.round(S.mouse.x / U), y = Math.round(S.mouse.y / U);
   ctx.fillStyle = S.hover ? COL.oroChiaro : COL.rosso;
   ctx.fillRect(x - 4, y, 3, 1); ctx.fillRect(x + 2, y, 3, 1); ctx.fillRect(x, y - 4, 1, 3); ctx.fillRect(x, y + 2, 1, 3);
   ctx.fillRect(x, y, 1, 1);
 }
-function disegnaDebug() {
-  ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 1; ctx.beginPath();
-  S.scena.walk.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
-  for (const h of S.scena.hotspot) {
-    ctx.strokeStyle = h.exitL ? "#ffdd00" : (h.floor ? "#8888ff" : "#ff3030"); ctx.strokeRect(h.rl[0] + .5, h.rl[1] + .5, h.rl[2], h.rl[3]);
-  }
-  ctx.font = FONT; testo(`src ${Math.round(S.mouse.x / K)},${Math.round(S.mouse.y / K)}  [D=debug]`, 140, 170, "#ffffff");
-}
 function disegna() {
+  mondo();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-  ctx.font = FONT; ctx.textBaseline = "top";
-  ctx.drawImage(IMG.scene[S.scena.id], 0, 0, 320, SH);
+  disegnaScena();
   disegnaSprite();
+  if (S.debug) disegnaDebug();
+  ui();
+  ctx.font = FONT; ctx.textBaseline = "top";
   disegnaHUD();
   if (S.banner.t > 0) {
-    const a = Math.min(1, S.banner.t * 2); ctx.globalAlpha = a;
-    const w = ctx.measureText(S.banner.s).width + 12; box(Math.round((W - w) / 2), 36, Math.round(w), 13);
-    testo(S.banner.s, (W - w) / 2 + 6, 40, COL.oroChiaro); ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, S.banner.t * 2);
+    const w = ctx.measureText(S.banner.s).width + 12; box(Math.round((UW - w) / 2), 36, Math.round(w), 13);
+    testo(S.banner.s, (UW - w) / 2 + 6, 40, COL.oroChiaro); ctx.globalAlpha = 1;
   }
-  if (S.debug) disegnaDebug();
+  if (S.debug) testo(`src ${Math.round(S.mouse.x / K)},${Math.round(S.mouse.y / K + S.scena.taglio)}  [D=debug]`, 140, USH - 10, "#ffffff");
   disegnaPannello();
-  ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, W, 1); ctx.fillRect(0, H - 1, W, 1); ctx.fillRect(0, 0, 1, H); ctx.fillRect(W - 1, 0, 1, H);
-  if (S.fade.v > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade.v})`; ctx.fillRect(0, 0, W, H); }
+  ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
+  if (S.fade.v > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade.v})`; ctx.fillRect(0, 0, UW, UH); }
   disegnaCursore();
 }
 
@@ -427,15 +522,16 @@ function ciclo(t) {
 caricaTutto().then(() => {
   const s = leggi();
   if (s && MONDO[s.scena]) {
-    Object.assign(S, { costume: s.costume, cosmo: s.cosmo, stamina: s.stamina, settimana: s.settimana, anno: s.anno });
+    Object.assign(S, { costume: COSTUMI[s.costume] ? s.costume : "civile", cosmo: s.cosmo, stamina: s.stamina, settimana: s.settimana, anno: s.anno });
     entraScena(s.scena, [s.px, s.py]);
   } else {
-    entraScena(PARTENZA.scena, PARTENZA.pos.map(v => v * K));
+    const t = SCENE[PARTENZA.scena].taglio || 0;
+    entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]);
     parla("La piazza del Grande Tempio. Qui comincia il mio addestramento.");
   }
   S.caricato = true; requestAnimationFrame(ciclo);
 }).catch(e => { disegnaCaricamento("Errore di caricamento: " + e); console.error(e); });
 
 // hook per i test automatici
-window.__gioco = { S, MONDO, K, vaiScena, entraScena };
+window.__gioco = { S, MONDO, K, IMG, vaiScena, entraScena };
 })();

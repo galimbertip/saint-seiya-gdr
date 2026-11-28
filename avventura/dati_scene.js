@@ -1,6 +1,8 @@
 // Dati delle scene. Le coordinate sono nei pixel dell'IMMAGINE ORIGINALE (1376x768):
-// il motore le converte da solo nel mondo di gioco 320x180.
-// walk   = poligono convesso (4 punti) dove Seiya può camminare
+// il motore le converte da solo nel mondo di gioco 640x288 (scala 640/1376).
+// taglio = righe dell'originale nascoste IN ALTO: la scena mostra le righe da taglio a
+//          taglio+619 (288/(640/1376)). Scelto per non tagliare area camminabile e uscite.
+// walk   = poligono convesso (4 punti) dove il personaggio può camminare
 // scala  = [yLontano, scalaLontano, yVicino, scalaVicino]  (prospettiva)
 // hotspot: r = [x, y, larghezza, altezza]; exit = uscita verso un'altra scena
 const SCENE = {
@@ -8,6 +10,7 @@ const SCENE = {
   colle_villaggio: {
     nome: "Ai piedi del Santuario",
     img: "sfondo_colle_villaggio.png",
+    taglio: 145,
     walk: [[520,765],[880,765],[800,530],[690,530]],
     scala: [530, 0.32, 765, 0.5],
     hotspot: [
@@ -30,6 +33,7 @@ const SCENE = {
   piazza_grande_tempio: {
     nome: "Piazza del Grande Tempio",
     img: "sfondo_piazza_grande_tempio.png",
+    taglio: 148,
     walk: [[60,748],[1320,748],[1100,612],[260,612]],
     scala: [612, 0.58, 748, 0.84],
     hotspot: [
@@ -59,6 +63,7 @@ const SCENE = {
   tempio_athena_interno: {
     nome: "Tempio di Atena",
     img: "sfondo_tempio_athena_interno.png",
+    taglio: 148,
     walk: [[400,742],[980,742],[860,562],[520,562]],
     scala: [562, 0.55, 742, 0.95],
     hotspot: [
@@ -81,6 +86,7 @@ const SCENE = {
   sala_grande_sacerdote: {
     nome: "Sala del Grande Sacerdote",
     img: "sfondo_sala_grande_sacerdote.png",
+    taglio: 148,
     walk: [[260,746],[1120,746],[900,632],[480,632]],
     scala: [632, 0.6, 746, 0.9],
     hotspot: [
@@ -102,12 +108,13 @@ const SCENE = {
   scalinata_12_case: {
     nome: "Scalinata delle Dodici Case",
     img: "sfondo_scalinata_12_case.png",
+    taglio: 148,
     walk: [[430,762],[900,762],[800,605],[620,605]],
     scala: [605, 0.34, 762, 0.46],
     hotspot: [
       { id:"giu", nome:"Sala del Grande Sacerdote", r:[400,745,520,23], exit:{ a:"sala_grande_sacerdote", pos:[300,735] },
         guarda:"Si torna alla sala del Grande Sacerdote." },
-      { id:"prima", nome:"Prima Casa d'Oro", r:[675,55,145,95], approach:[700,610],
+      { id:"prima", nome:"Prima Casa d'Oro", r:[890,480,190,165], approach:[840,700],
         exit:{ a:"casa_oro_ingresso", pos:[560,745] },
         guarda:"La prima delle dodici Case. Da qui comincia la salita." },
       { id:"case", nome:"Case d'Oro", r:[180,110,400,420],
@@ -123,6 +130,7 @@ const SCENE = {
   casa_oro_ingresso: {
     nome: "Ingresso di una Casa d'Oro",
     img: "sfondo_casa_oro_ingresso.png",
+    taglio: 148,
     walk: [[330,748],[780,748],[790,540],[520,540]],
     scala: [540, 0.55, 748, 0.95],
     hotspot: [
@@ -144,6 +152,7 @@ const SCENE = {
   casa_oro_interno: {
     nome: "Interno di una Casa d'Oro",
     img: "sfondo_casa_oro_interno.png",
+    taglio: 148,
     walk: [[250,755],[1120,755],[1000,602],[380,602]],
     scala: [602, 0.58, 755, 0.92],
     hotspot: [
@@ -164,6 +173,7 @@ const SCENE = {
   arena: {
     nome: "Arena del Santuario",
     img: "sfondo_arena.png",
+    taglio: 148,
     walk: [[300,705],[1100,705],[1000,475],[380,475]],
     scala: [475, 0.46, 705, 0.82],
     hotspot: [
@@ -182,6 +192,7 @@ const SCENE = {
   centro_allenamento: {
     nome: "Centro Allenamento",
     img: "sfondo_centro_allenamento.png",
+    taglio: 148,
     walk: [[260,762],[1180,762],[1020,505],[460,505]],
     scala: [505, 0.48, 762, 0.9],
     hotspot: [
@@ -207,6 +218,7 @@ const SCENE = {
   taverna: {
     nome: "Taverna",
     img: "sfondo_taverna.png",
+    taglio: 148,
     walk: [[200,762],[1100,762],[900,525],[400,525]],
     scala: [525, 0.55, 762, 1.0],
     hotspot: [
@@ -229,6 +241,7 @@ const SCENE = {
   camera_personale: {
     nome: "La mia stanza",
     img: "sfondo_camera_personale.png",
+    taglio: 148,
     walk: [[110,755],[960,755],[1010,595],[390,595]],
     scala: [595, 0.62, 755, 1.0],
     hotspot: [

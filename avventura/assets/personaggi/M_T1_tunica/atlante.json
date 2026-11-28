@@ -1,0 +1,559 @@
+{
+ "tenuta": "M_T1_tunica",
+ "palette": [
+  {
+   "rgb": "#140904",
+   "materiale": "contorno"
+  },
+  {
+   "rgb": "#7f462d",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#a55837",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#b76c44",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#d17e49",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#1e1410",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#828180",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#898988",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#b6b6b5",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#b9b9b9",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#c0c0bf",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#a78765",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#8e644c",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#6b402e",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#56382a",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#5c2e1d",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#4a2c22",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#502415",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#41231a",
+   "materiale": "altro"
+  }
+ ],
+ "frames": [
+  {
+   "file": "A_01_idle.png",
+   "foglio": "A",
+   "indice": 1,
+   "posa": "idle",
+   "w": 44,
+   "h": 115,
+   "pivot": [
+    24,
+    114
+   ],
+   "testa": [
+    23,
+    1
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_02_cammina_1.png",
+   "foglio": "A",
+   "indice": 2,
+   "posa": "cammina_1",
+   "w": 57,
+   "h": 113,
+   "pivot": [
+    26,
+    112
+   ],
+   "testa": [
+    29,
+    0
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_03_cammina_2.png",
+   "foglio": "A",
+   "indice": 3,
+   "posa": "cammina_2",
+   "w": 36,
+   "h": 113,
+   "pivot": [
+    22,
+    112
+   ],
+   "testa": [
+    19,
+    1
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_04_cammina_3.png",
+   "foglio": "A",
+   "indice": 4,
+   "posa": "cammina_3",
+   "w": 57,
+   "h": 113,
+   "pivot": [
+    26,
+    112
+   ],
+   "testa": [
+    29,
+    1
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_05_cammina_4.png",
+   "foglio": "A",
+   "indice": 5,
+   "posa": "cammina_4",
+   "w": 57,
+   "h": 113,
+   "pivot": [
+    26,
+    112
+   ],
+   "testa": [
+    28,
+    0
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_06_pugno.png",
+   "foglio": "A",
+   "indice": 6,
+   "posa": "pugno",
+   "w": 86,
+   "h": 111,
+   "pivot": [
+    28,
+    110
+   ],
+   "testa": [
+    36,
+    1
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_07_parata.png",
+   "foglio": "A",
+   "indice": 7,
+   "posa": "parata",
+   "w": 60,
+   "h": 113,
+   "pivot": [
+    26,
+    112
+   ],
+   "testa": [
+    28,
+    1
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "A_08_cosmo.png",
+   "foglio": "A",
+   "indice": 8,
+   "posa": "cosmo",
+   "w": 68,
+   "h": 110,
+   "pivot": [
+    30,
+    109
+   ],
+   "testa": [
+    37,
+    1
+   ],
+   "sorgente": "corpo_A_M_T1_tunica.png"
+  },
+  {
+   "file": "B_01_fronte_idle.png",
+   "foglio": "B",
+   "indice": 1,
+   "posa": "fronte_idle",
+   "w": 44,
+   "h": 115,
+   "pivot": [
+    24,
+    114
+   ],
+   "testa": [
+    22,
+    1
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_02_fronte_cammina_1.png",
+   "foglio": "B",
+   "indice": 2,
+   "posa": "fronte_cammina_1",
+   "w": 57,
+   "h": 113,
+   "pivot": [
+    26,
+    112
+   ],
+   "testa": [
+    29,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_03_fronte_cammina_2.png",
+   "foglio": "B",
+   "indice": 3,
+   "posa": "fronte_cammina_2",
+   "w": 36,
+   "h": 113,
+   "pivot": [
+    17,
+    112
+   ],
+   "testa": [
+    15,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_04_fronte_cammina_3.png",
+   "foglio": "B",
+   "indice": 4,
+   "posa": "fronte_cammina_3",
+   "w": 32,
+   "h": 113,
+   "pivot": [
+    18,
+    112
+   ],
+   "testa": [
+    19,
+    1
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_05_fronte_cammina_4.png",
+   "foglio": "B",
+   "indice": 5,
+   "posa": "fronte_cammina_4",
+   "w": 49,
+   "h": 113,
+   "pivot": [
+    28,
+    112
+   ],
+   "testa": [
+    29,
+    1
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_06_fronte_cammina_5.png",
+   "foglio": "B",
+   "indice": 6,
+   "posa": "fronte_cammina_5",
+   "w": 57,
+   "h": 113,
+   "pivot": [
+    26,
+    112
+   ],
+   "testa": [
+    29,
+    1
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_07_retro_idle.png",
+   "foglio": "B",
+   "indice": 7,
+   "posa": "retro_idle",
+   "w": 47,
+   "h": 114,
+   "pivot": [
+    22,
+    113
+   ],
+   "testa": [
+    23,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_08_retro_cammina_1.png",
+   "foglio": "B",
+   "indice": 8,
+   "posa": "retro_cammina_1",
+   "w": 57,
+   "h": 112,
+   "pivot": [
+    30,
+    111
+   ],
+   "testa": [
+    32,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_09_retro_cammina_2.png",
+   "foglio": "B",
+   "indice": 9,
+   "posa": "retro_cammina_2",
+   "w": 44,
+   "h": 113,
+   "pivot": [
+    30,
+    112
+   ],
+   "testa": [
+    21,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_10_retro_cammina_3.png",
+   "foglio": "B",
+   "indice": 10,
+   "posa": "retro_cammina_3",
+   "w": 55,
+   "h": 113,
+   "pivot": [
+    30,
+    112
+   ],
+   "testa": [
+    29,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_11_retro_cammina_4.png",
+   "foglio": "B",
+   "indice": 11,
+   "posa": "retro_cammina_4",
+   "w": 49,
+   "h": 114,
+   "pivot": [
+    32,
+    113
+   ],
+   "testa": [
+    21,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "B_12_retro_cammina_5.png",
+   "foglio": "B",
+   "indice": 12,
+   "posa": "retro_cammina_5",
+   "w": 45,
+   "h": 112,
+   "pivot": [
+    24,
+    111
+   ],
+   "testa": [
+    22,
+    0
+   ],
+   "sorgente": "corpo_B_M_T1_tunica.png"
+  },
+  {
+   "file": "C_01_cammina_extra.png",
+   "foglio": "C",
+   "indice": 1,
+   "posa": "cammina_extra",
+   "w": 46,
+   "h": 114,
+   "pivot": [
+    28,
+    113
+   ],
+   "testa": [
+    23,
+    1
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_02_colpito.png",
+   "foglio": "C",
+   "indice": 2,
+   "posa": "colpito",
+   "w": 62,
+   "h": 107,
+   "pivot": [
+    32,
+    106
+   ],
+   "testa": [
+    10,
+    0
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_03_a_terra.png",
+   "foglio": "C",
+   "indice": 3,
+   "posa": "a_terra",
+   "w": 114,
+   "h": 23,
+   "pivot": [
+    50,
+    22
+   ],
+   "testa": [
+    88,
+    2
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_04_in_ginocchio.png",
+   "foglio": "C",
+   "indice": 4,
+   "posa": "in_ginocchio",
+   "w": 66,
+   "h": 76,
+   "pivot": [
+    30,
+    75
+   ],
+   "testa": [
+    56,
+    0
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_05_raccogli.png",
+   "foglio": "C",
+   "indice": 5,
+   "posa": "raccogli",
+   "w": 72,
+   "h": 87,
+   "pivot": [
+    28,
+    86
+   ],
+   "testa": [
+    61,
+    0
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_06_usa.png",
+   "foglio": "C",
+   "indice": 6,
+   "posa": "usa",
+   "w": 85,
+   "h": 112,
+   "pivot": [
+    28,
+    111
+   ],
+   "testa": [
+    36,
+    0
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_07_parla.png",
+   "foglio": "C",
+   "indice": 7,
+   "posa": "parla",
+   "w": 63,
+   "h": 114,
+   "pivot": [
+    26,
+    113
+   ],
+   "testa": [
+    27,
+    1
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  },
+  {
+   "file": "C_08_vittoria.png",
+   "foglio": "C",
+   "indice": 8,
+   "posa": "vittoria",
+   "w": 66,
+   "h": 122,
+   "pivot": [
+    30,
+    121
+   ],
+   "testa": [
+    17,
+    0
+   ],
+   "sorgente": "corpo_C_M_T1_tunica.png"
+  }
+ ]
+}

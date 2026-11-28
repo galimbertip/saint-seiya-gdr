@@ -471,5 +471,31 @@
   "usa",
   "parla",
   "vittoria"
+ ],
+ "corpo_D_M_T3_silver": [
+  "extra_d01",
+  "extra_d02",
+  "extra_d03",
+  "vittoria",
+  "extra_d05",
+  "extra_d06",
+  "extra_d07",
+  "extra_d08",
+  "extra_d09",
+  "extra_d10",
+  "extra_d11",
+  "extra_d12"
+ ],
+ "corpo_D_M_T4_gold": [
+  "extra_d01",
+  "extra_d02",
+  "extra_d03",
+  "extra_d04",
+  "extra_d05",
+  "extra_d06",
+  "extra_d07",
+  "extra_d08",
+  "extra_d09",
+  "extra_d10"
  ]
 }

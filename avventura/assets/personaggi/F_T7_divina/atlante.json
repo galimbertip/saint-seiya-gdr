@@ -1,0 +1,593 @@
+{
+ "tenuta": "F_T7_divina",
+ "palette": [
+  {
+   "rgb": "#0e0d0e",
+   "materiale": "contorno"
+  },
+  {
+   "rgb": "#7a472f",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#97583a",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#b36f49",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#c67f54",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#0a090b",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#353842",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#4e515c",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#6d707a",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#888b94",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#9b9fa9",
+   "materiale": "metallo"
+  },
+  {
+   "rgb": "#9d765e",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#865c48",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#734c3b",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#5d4030",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#5e3625",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#5b2d1d",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#492e21",
+   "materiale": "altro"
+  },
+  {
+   "rgb": "#442317",
+   "materiale": "altro"
+  }
+ ],
+ "frames": [
+  {
+   "file": "A_01_idle.png",
+   "foglio": "A",
+   "indice": 1,
+   "posa": "idle",
+   "w": 57,
+   "h": 118,
+   "pivot": [
+    24,
+    117
+   ],
+   "testa": [
+    37,
+    1
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_02_cammina_1.png",
+   "foglio": "A",
+   "indice": 2,
+   "posa": "cammina_1",
+   "w": 67,
+   "h": 118,
+   "pivot": [
+    52,
+    117
+   ],
+   "testa": [
+    39,
+    2
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_03_cammina_2.png",
+   "foglio": "A",
+   "indice": 3,
+   "posa": "cammina_2",
+   "w": 59,
+   "h": 117,
+   "pivot": [
+    39,
+    116
+   ],
+   "testa": [
+    40,
+    2
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_04_cammina_3.png",
+   "foglio": "A",
+   "indice": 4,
+   "posa": "cammina_3",
+   "w": 73,
+   "h": 117,
+   "pivot": [
+    36,
+    116
+   ],
+   "testa": [
+    41,
+    2
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_05_cammina_4.png",
+   "foglio": "A",
+   "indice": 5,
+   "posa": "cammina_4",
+   "w": 70,
+   "h": 118,
+   "pivot": [
+    55,
+    117
+   ],
+   "testa": [
+    40,
+    2
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_06_cammina_5.png",
+   "foglio": "A",
+   "indice": 6,
+   "posa": "cammina_5",
+   "w": 56,
+   "h": 119,
+   "pivot": [
+    22,
+    118
+   ],
+   "testa": [
+    38,
+    2
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_07_cammina_6.png",
+   "foglio": "A",
+   "indice": 7,
+   "posa": "cammina_6",
+   "w": 66,
+   "h": 116,
+   "pivot": [
+    37,
+    115
+   ],
+   "testa": [
+    39,
+    1
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_08_pugno.png",
+   "foglio": "A",
+   "indice": 8,
+   "posa": "pugno",
+   "w": 86,
+   "h": 118,
+   "pivot": [
+    36,
+    117
+   ],
+   "testa": [
+    41,
+    2
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_09_parata.png",
+   "foglio": "A",
+   "indice": 9,
+   "posa": "parata",
+   "w": 79,
+   "h": 118,
+   "pivot": [
+    42,
+    117
+   ],
+   "testa": [
+    48,
+    4
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "A_10_cosmo.png",
+   "foglio": "A",
+   "indice": 10,
+   "posa": "cosmo",
+   "w": 97,
+   "h": 117,
+   "pivot": [
+    52,
+    116
+   ],
+   "testa": [
+    64,
+    6
+   ],
+   "sorgente": "corpo_A_F_T7_divina.png"
+  },
+  {
+   "file": "B_01_fronte_idle.png",
+   "foglio": "B",
+   "indice": 1,
+   "posa": "fronte_idle",
+   "w": 65,
+   "h": 117,
+   "pivot": [
+    24,
+    116
+   ],
+   "testa": [
+    37,
+    0
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_02_fronte_cammina_1.png",
+   "foglio": "B",
+   "indice": 2,
+   "posa": "fronte_cammina_1",
+   "w": 67,
+   "h": 117,
+   "pivot": [
+    34,
+    116
+   ],
+   "testa": [
+    40,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_03_fronte_cammina_2.png",
+   "foglio": "B",
+   "indice": 3,
+   "posa": "fronte_cammina_2",
+   "w": 72,
+   "h": 116,
+   "pivot": [
+    42,
+    115
+   ],
+   "testa": [
+    39,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_04_fronte_cammina_3.png",
+   "foglio": "B",
+   "indice": 4,
+   "posa": "fronte_cammina_3",
+   "w": 74,
+   "h": 117,
+   "pivot": [
+    44,
+    116
+   ],
+   "testa": [
+    37,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_05_fronte_cammina_4.png",
+   "foglio": "B",
+   "indice": 5,
+   "posa": "fronte_cammina_4",
+   "w": 79,
+   "h": 116,
+   "pivot": [
+    38,
+    115
+   ],
+   "testa": [
+    40,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_06_retro_idle.png",
+   "foglio": "B",
+   "indice": 6,
+   "posa": "retro_idle",
+   "w": 70,
+   "h": 116,
+   "pivot": [
+    36,
+    115
+   ],
+   "testa": [
+    35,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_07_retro_cammina_1.png",
+   "foglio": "B",
+   "indice": 7,
+   "posa": "retro_cammina_1",
+   "w": 66,
+   "h": 116,
+   "pivot": [
+    38,
+    115
+   ],
+   "testa": [
+    39,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_08_retro_cammina_2.png",
+   "foglio": "B",
+   "indice": 8,
+   "posa": "retro_cammina_2",
+   "w": 66,
+   "h": 116,
+   "pivot": [
+    36,
+    115
+   ],
+   "testa": [
+    41,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_09_retro_cammina_3.png",
+   "foglio": "B",
+   "indice": 9,
+   "posa": "retro_cammina_3",
+   "w": 81,
+   "h": 116,
+   "pivot": [
+    44,
+    115
+   ],
+   "testa": [
+    43,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "B_10_retro_cammina_4.png",
+   "foglio": "B",
+   "indice": 10,
+   "posa": "retro_cammina_4",
+   "w": 78,
+   "h": 116,
+   "pivot": [
+    39,
+    115
+   ],
+   "testa": [
+    39,
+    1
+   ],
+   "sorgente": "corpo_B_F_T7_divina.png"
+  },
+  {
+   "file": "C_01_cammina_extra.png",
+   "foglio": "C",
+   "indice": 1,
+   "posa": "cammina_extra",
+   "w": 66,
+   "h": 117,
+   "pivot": [
+    52,
+    116
+   ],
+   "testa": [
+    37,
+    1
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_02_extra_1.png",
+   "foglio": "C",
+   "indice": 2,
+   "posa": "extra_1",
+   "w": 67,
+   "h": 117,
+   "pivot": [
+    54,
+    116
+   ],
+   "testa": [
+    39,
+    2
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_03_colpito.png",
+   "foglio": "C",
+   "indice": 3,
+   "posa": "colpito",
+   "w": 82,
+   "h": 117,
+   "pivot": [
+    29,
+    116
+   ],
+   "testa": [
+    31,
+    4
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_04_a_terra.png",
+   "foglio": "C",
+   "indice": 4,
+   "posa": "a_terra",
+   "w": 116,
+   "h": 33,
+   "pivot": [
+    54,
+    32
+   ],
+   "testa": [
+    68,
+    0
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_05_in_ginocchio.png",
+   "foglio": "C",
+   "indice": 5,
+   "posa": "in_ginocchio",
+   "w": 74,
+   "h": 103,
+   "pivot": [
+    54,
+    102
+   ],
+   "testa": [
+    62,
+    14
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_06_raccogli.png",
+   "foglio": "C",
+   "indice": 6,
+   "posa": "raccogli",
+   "w": 72,
+   "h": 116,
+   "pivot": [
+    24,
+    115
+   ],
+   "testa": [
+    61,
+    13
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_07_extra_2.png",
+   "foglio": "C",
+   "indice": 7,
+   "posa": "extra_2",
+   "w": 66,
+   "h": 117,
+   "pivot": [
+    38,
+    116
+   ],
+   "testa": [
+    40,
+    2
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_08_usa.png",
+   "foglio": "C",
+   "indice": 8,
+   "posa": "usa",
+   "w": 85,
+   "h": 118,
+   "pivot": [
+    36,
+    117
+   ],
+   "testa": [
+    41,
+    1
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_09_parla.png",
+   "foglio": "C",
+   "indice": 9,
+   "posa": "parla",
+   "w": 85,
+   "h": 117,
+   "pivot": [
+    42,
+    116
+   ],
+   "testa": [
+    48,
+    4
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  },
+  {
+   "file": "C_10_vittoria.png",
+   "foglio": "C",
+   "indice": 10,
+   "posa": "vittoria",
+   "w": 95,
+   "h": 122,
+   "pivot": [
+    54,
+    121
+   ],
+   "testa": [
+    90,
+    0
+   ],
+   "sorgente": "corpo_C_F_T7_divina.png"
+  }
+ ]
+}
