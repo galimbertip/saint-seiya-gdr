@@ -691,6 +691,59 @@ def api_training_choose(knight_id: int, req: TrainingChoiceRequest, conn=Depends
     return {"text": option["outcome_text"].format(**ctx)}
 
 
+# Scontri tra apprendisti "al primo che cede" (vedi check_fight_over):
+# quanti colpi a segno servono per vincere.
+SPAR_BOUT_LIMIT = 3
+TRIAL_BOUT_LIMIT = 5
+
+
+def _companion_like_player(battle_state: dict, knight: dict) -> None:
+    """Un compagno d'addestramento è un apprendista come te: prima
+    prendeva le caratteristiche del cavaliere che oggi porta
+    quell'armatura (molto più forte), e lo scontro era perso in
+    partenza. Ora ha le tue, con una piccola variazione."""
+    opponent = battle_state["opponent"]
+    for stat in ("str", "dex", "con", "tec", "vol"):
+        if stat in opponent and stat in knight:
+            opponent[stat] = max(1, knight[stat] + random.randint(-1, 1))
+
+
+def _set_bout_limit(battle_state: dict, knight: dict, limit: int) -> None:
+    battle_state["bout"] = {"limit": limit, "hits_player": 0, "hits_opponent": 0}
+
+
+def _check_bout(knight: dict, battle_state: dict, log: list[str]) -> Optional[str]:
+    """Scontro di prova e Prova Finale "al primo che cede": da
+    Apprendista c'è solo l'Attacco Base, che fa 1 di danno grezzo e la
+    Difesa Base lo riduce a 0 - fino a Vita 0 lo scontro non finiva
+    mai. Qui conta i colpi andati a segno (anche se parati: le righe
+    della cronaca con "— Danno:") di ciascuno dei due; chi arriva per
+    primo al limite vince e il maestro ferma lo scontro. Restituisce il
+    vincitore ("player"/"opponent") o None se si continua."""
+    bout = battle_state.get("bout")
+    if not bout:
+        return None
+    me, him = knight["raw_name"], battle_state["opponent"]["name"]
+    for line in log:
+        if "— Danno:" not in line:
+            continue
+        if line.startswith(him):
+            bout["hits_opponent"] += 1
+        elif line.startswith(me):
+            bout["hits_player"] += 1
+    winner = None
+    if bout["hits_player"] >= bout["limit"]:
+        winner = "player"
+    elif bout["hits_opponent"] >= bout["limit"]:
+        winner = "opponent"
+    if winner:
+        chi = me if winner == "player" else him
+        log.append(f"Il maestro ferma lo scontro: {chi} è andato a segno {bout['limit']} volte.")
+    else:
+        log.append(f"Colpi a segno: {me} {bout['hits_player']}, {him} {bout['hits_opponent']} (vince chi arriva a {bout['limit']}).")
+    return winner
+
+
 @app.post("/characters/{knight_id}/training-path/spar/start")
 def api_start_spar(knight_id: int, conn=Depends(get_db)):
     """Avvia lo scontro leggero della tappa 'Fianco a fianco' (richiesto
@@ -711,6 +764,8 @@ def api_start_spar(knight_id: int, conn=Depends(get_db)):
     spar_opponent = generate_trial_opponent(conn, False, knight["companion2_name"], "", armor)
     battle_state = start_battle(conn, knight, armor, opponent=spar_opponent)
     battle_state["is_spar"] = True
+    _companion_like_player(battle_state, knight)
+    _set_bout_limit(battle_state, knight, SPAR_BOUT_LIMIT)
     return {"battle_state": battle_state}
 
 
@@ -1225,6 +1280,9 @@ def api_start_trial(knight_id: int, conn=Depends(get_db)):
     trial_opponent = generate_trial_opponent(conn, opponent_is_master, opponent_name, knight["master_armor_name"], armor)
     battle_state = start_battle(conn, knight, armor, opponent=trial_opponent)
     battle_state["is_trial"] = True
+    if not opponent_is_master:
+        _companion_like_player(battle_state, knight)
+    _set_bout_limit(battle_state, knight, TRIAL_BOUT_LIMIT)
     return {"battle_state": battle_state}
 
 
@@ -1784,6 +1842,10 @@ def api_arena_declare(knight_id: int, req: ArenaDeclareRequest, conn=Depends(get
         technique_type=req.technique_type,
         technique_launch_desc=req.technique_launch_desc, technique_effect_desc=req.technique_effect_desc,
     )
+    if not fight_over:
+        bout_winner = _check_bout(knight, req.battle_state, log)
+        if bout_winner:
+            fight_over, winner = True, bout_winner
     if fight_over:
         extra = _handle_fight_conclusion(conn, knight, req.battle_state, winner)
         return {
@@ -1826,6 +1888,10 @@ def api_arena_react(knight_id: int, req: ArenaReactRequest, conn=Depends(get_db)
         counter_technique_type=req.counter_technique_type, counter_technique_launch_desc=req.counter_technique_launch_desc,
         counter_technique_effect_desc=req.counter_technique_effect_desc,
     )
+    if not fight_over:
+        bout_winner = _check_bout(knight, req.battle_state, log)
+        if bout_winner:
+            fight_over, winner = True, bout_winner
     if fight_over:
         extra = _handle_fight_conclusion(conn, knight, req.battle_state, winner)
         return {

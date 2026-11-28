@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.11.1
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.11.2
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -25,6 +25,10 @@ Collegamento al gioco vero: se l'avventura è aperta dal server del gioco (/avve
     Fine del turno, Ritirati (non nella Prova); quando il rivale attacca: Difenditi /
     Contrattacca / Incassa. Clic sulla cronaca = cronaca completa. Il rivale ha un aspetto
     casuale ma fisso (ricavato dal nome); i compagni d'addestramento sono in tunica.
+  - scontro di prova e Prova Finale sono "al primo che cede": vince chi va a segno per primo 3 volte
+    (scontro di prova) o 5 (Prova Finale), anche se il colpo viene parato; il punteggio è nella
+    cronaca. Il compagno ha caratteristiche pari alle tue; il Maestro (a volte, nella Prova) no.
+    Contrattaccare conta: difendersi e basta lascia segnare l'avversario.
   - Prova Finale fallita: Ritenta, Riaddestrati altrove, Diventa Soldato Semplice, Rinuncia
     alla vita (con conferma; il personaggio viene cancellato e si torna alla creazione)
   - Soldato Semplice: Centro Allenamento = servizio (guardia, pattuglia, reclute: denaro e tempo)
@@ -92,3 +96,4 @@ Versioni:
   V.0.10.0 taverne dei 13 regni e conversazioni con i PNG
   V.0.11.0 Difesa a ondate, origini nel diario, Osservatore; tolta la vecchia interfaccia (/app)
   V.0.11.1 creazione: solo armature libere (quelle già portate le rifiutava il server)
+  V.0.11.2 scontro di prova e Prova Finale a colpi a segno (non finivano mai); compagno alla pari
