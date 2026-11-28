@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.9.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.10.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -398,6 +398,10 @@ const EFFETTI = {
     inModale(async () => { await aggiornaPG(); S.pg.is_knight ? apriAllenamento() : soldato() ? await apriServizio() : await apriPercorso(); });
   },
   __meditazione__() { if (!S.pg) { parla("Non oso."); return; } apriMeditazione(); },
+  __taverna__() {
+    if (!S.pg) { parla("Nessuno serve al bancone, per ora."); return; }
+    apriModale({ titolo: "TAVERNA", testo: "", bottoni: [] }); inModale(apriTaverna);
+  },
   __missioni__() {
     if (!S.pg) { parla("Nessuno risponde. Il trono è vuoto."); return; }
     apriModale({ titolo: "MISSIONI", testo: "", bottoni: [] }); inModale(() => apriMissioni());
@@ -728,7 +732,10 @@ function disegnaModale() {
   const pos = []; let x = 18, riga = 0;
   misure.forEach(w => { if (x + w > 302) { x = 18; riga++; } pos.push([x, riga]); x += w + 4; });
   const nRighe = misure.length ? riga + 1 : 0, yB = 180 - (nRighe - 1) * 14;
-  const righeTesto = Math.max(3, Math.floor((yB - 14 - 25) / 8));
+  // campi di testo in basso (sopra i pulsanti): il testo si ferma prima
+  if (m.campi && m.campiInBasso) m.yCampo = yB - 18 - 22 * m.campi.length;
+  const fondo = m.campi && m.yCampo ? m.yCampo - 4 : yB - 14;
+  const righeTesto = Math.max(m.campi ? 1 : 3, Math.floor((fondo - 25) / 8));
   const linee = [];
   for (const par of (m.testo || "").split("\n")) { if (!par) { linee.push(""); continue; } linee.push(...righe(par, 280)); }
   const pagine = Math.max(1, Math.ceil(linee.length / righeTesto));
@@ -867,6 +874,7 @@ inputCampo.addEventListener("input", () => {
   c.valore = inputCampo.value.slice(0, c.max); inputCampo.value = c.valore;
 });
 inputCampo.addEventListener("keydown", e => {
+  if (e.key === "Enter" && MOD.attivo && MOD.attivo.invio) { e.preventDefault(); MOD.attivo.invio(); return; }
   if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); const m = MOD.attivo; if (m && m.campi) attivaCampo(m.campi[(m.campi.indexOf(CAMPO.attivo) + 1) % m.campi.length]); }
   if (e.key === "Escape") { inputCampo.blur(); CAMPO.attivo = null; }
 });
@@ -919,9 +927,68 @@ function nuovaTecnica(elementi) {
         });
       } },
     { label: "Annulla", fai: () => { rilasciaCampo(); inModale(() => apriTecniche()); } }];
-  apriModale({ titolo: "NUOVA TECNICA", testo: "La potenza la decide il tuo livello. Scegli l'elemento qui sotto.", campi, bottoni: bottoni(),
+  apriModale({ titolo: "NUOVA TECNICA", testo: "La potenza la decide il tuo livello. Scegli l'elemento qui sotto.", campi, yCampo: 44, bottoni: bottoni(),
     disegna: () => disegnaCampi(44) });
   attivaCampo(campi[0]);
+}
+
+// ---------- taverna: tredici regni, tavoli, conversazioni ----------
+const TAV = { regno: "Athena", mappa: null, conv: null, png: null, tono: "neutro", offerta: null };
+const RELAZIONE = { alleata: "alleata", neutrale: "neutrale", diffidente: "diffidente", ostile: "ostile" };
+async function caricaMappaTaverna() {
+  TAV.mappa = await api(`/characters/${S.pgId}/tavern-map/${encodeURIComponent(TAV.regno)}`);
+  return TAV.mappa;
+}
+async function apriTaverna() {
+  const m = await caricaMappaTaverna();
+  const righeT = [`Fazione di questo regno verso la tua: ${RELAZIONE[m.relation] || m.relation}.`, "", `Al bancone: ${m.bartender.name}, il taverniere.`];
+  const png = [];
+  for (const t of m.tables) {
+    if (!t.occupants.length) { righeT.push(`${t.label}: vuoto`); continue; }
+    righeT.push(`${t.label}: ` + t.occupants.map(o => { png.push(o); return `${o.npc_name} (${o.armor_name})`; }).join(", "));
+  }
+  apriModale({ titolo: m.name.toUpperCase(), testo: righeT.join("\n") + "\n\nCon chi vuoi parlare?",
+    bottoni: [{ label: m.bartender.name + " (bancone)", fai: () => inModale(() => apriConversazione(m.bartender.armor_name)) }]
+      .concat(png.map(o => ({ label: o.npc_name, fai: () => inModale(() => apriConversazione(o.armor_name)) })))
+      .concat([{ label: "Altre taverne", fai: () => inModale(scegliTaverna) }, chiudiB]) });
+}
+async function scegliTaverna() {
+  const elenco = await api(`/characters/${S.pgId}/taverns`);
+  apriModale({ titolo: "LE TAVERNE DEI REGNI", testo: "Ogni regno ha la sua taverna. Più la fazione è lontana dalla tua, più fredda sarà l'accoglienza.\n\n" +
+    elenco.map(t => `${t.name} (${t.divinity}): ${RELAZIONE[t.relation] || t.relation}`).join("\n"),
+    bottoni: elenco.map(t => ({ label: t.divinity, colore: t.divinity === TAV.regno ? COL.oroChiaro : null,
+      fai: () => inModale(async () => { TAV.regno = t.divinity; await apriTaverna(); }) })).concat([chiudiB]) });
+}
+async function apriConversazione(armor) {
+  TAV.png = armor; TAV.tono = "neutro"; TAV.offerta = null;
+  TAV.conv = await api(`/characters/${S.pgId}/tavern?armor_name=${encodeURIComponent(armor)}`);
+  mostraConversazione();
+}
+function mostraConversazione(errore) {
+  const c = TAV.conv, campo = { etichetta: "Cosa dici? (Invio per inviare)", valore: "", max: 200, suggerimento: "clic qui e scrivi" };
+  const storia = c.messages.slice(-10).map(x => (x.speaker === "player" ? "Tu: " : c.npc_name + ": ") + x.text).join("\n\n");
+  const invia = () => {
+    const t = campo.valore.trim(); if (!t) return;
+    rilasciaCampo();
+    inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/tavern/message`, { armor_name: TAV.png, text: t, tone: TAV.tono });
+      c.messages.push({ speaker: "player", text: t }, { speaker: "npc", text: r.response });
+      c.affinity = r.affinity; TAV.tono = "neutro";
+      if (r.mission_offer) { c.messages.push({ speaker: "npc", text: r.mission_offer_text }); TAV.offerta = r.mission_offer; }
+      mostraConversazione();
+    });
+  };
+  const toni = () => c.tones.map(t => ({ label: t.tone === "neutro" ? "Neutro" : t.label.replace(/^[^\p{L}]+/u, ""), colore: TAV.tono === t.tone ? COL.oroChiaro : COL.dim,
+    fai: () => { TAV.tono = t.tone; MOD.attivo.bottoni = bottoni(); } }));
+  const bottoni = () => [
+    ...(TAV.offerta ? [{ label: "Accetta l'incarico", colore: COL.verde, fai: () => inModale(async () => {
+        await api(`/characters/${S.pgId}/mission/start`, { mission_id: TAV.offerta }); TAV.offerta = null; await aggiornaPG(); await apriMissioni(); }) }] : []),
+    ...toni(), { label: "Invia", colore: COL.verde, fai: invia }, { label: "< Taverna", fai: () => { rilasciaCampo(); inModale(apriTaverna); } }, chiudiB];
+  apriModale({ titolo: `${c.npc_name.toUpperCase()} · affinità ${c.affinity}`, testo: storia || "Ti siedi. Ti guarda, in attesa.",
+    campi: [campo], campiInBasso: true, bottoni: bottoni(), disegna: () => disegnaCampi(MOD.attivo.yCampo || 120), invio: invia });
+  MOD.attivo.pagina = 999;
+  if (errore) MOD.attivo.errore = errore;
+  attivaCampo(campo);
 }
 
 // ---------- vita al Santuario: servizio, meditazione, diario, cronaca, gerarchia ----------
@@ -1750,5 +1817,5 @@ caricaTutto().then(async () => {
 
 // hook per i test automatici
 window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
-                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
+                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, TAV, apriTaverna, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();

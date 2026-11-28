@@ -229,12 +229,12 @@ const SCENE = {
         usa:"__scalda__" },
       { id:"bancone", nome:"Bancone", r:[90,390,560,300], approach:[550,630],
         guarda:"Un lungo bancone di legno, pieno di boccali.",
-        parla:"Nessuno serve al bancone, per ora.",
+        parla:"__taverna__",
         prendi:"Non rubo nelle taverne." },
       { id:"scaffali", nome:"Scaffali di bottiglie", r:[90,100,310,300],
         guarda:"Bottiglie verdi e boccali di peltro, in fila." },
       { id:"tavoli", nome:"Tavoli", r:[550,500,500,260], floor:true,
-        guarda:"Tavoli rotondi, con una candela accesa." }
+        guarda:"Tavoli rotondi, con una candela accesa.", parla:"__taverna__" }
     ]
   },
 
