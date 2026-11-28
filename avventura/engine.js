@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.5.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.6.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -383,7 +383,8 @@ const EFFETTI = {
   __sfida__() {
     if (S.pg) {
       if (!S.pg.is_knight) { parla("L'arena non è per gli Apprendisti. Prima devo superare la Prova Finale."); return; }
-      apriGiocoCompleto("arena", "Gli scontri nell'arena si combattono nel gioco completo."); return;
+      if (S.pg.mission_id) { parla("Sono in missione: l'arena dovrà aspettare."); return; }
+      sfidaArena(); return;
     }
     S.cosmo = Math.max(0, S.cosmo - 3);
     S.occupato = true;
@@ -439,8 +440,9 @@ cv.addEventListener("pointerdown", e => {
   if (!S.caricato) return;
   const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
   if (S.modo === "crea") { if (e.button === 0) creaClick(p.x / U, p.y / U); return; }
-  if (S.modo !== "gioco") return;
+  if (S.modo !== "gioco" && S.modo !== "lotta") return;
   if (MOD.attivo) { if (e.button === 0) modaleClick(p.x / U, p.y / U); return; }
+  if (S.modo === "lotta") { if (e.button === 0) lottaClick(p.x / U, p.y / U, p.x, p.y); return; }
   if (e.button === 2) { S.verbo = null; return; }
   if (S.fade.dir !== 0) return;
   if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
@@ -457,6 +459,7 @@ cv.addEventListener("pointerdown", e => {
   }
 });
 addEventListener("keydown", e => {
+  if (S.modo === "lotta") { if (e.key === "Escape" && MOD.attivo) chiudiModale(); return; }
   if (S.modo !== "gioco" || document.activeElement === inputNome) return;
   if (e.key === "d" || e.key === "D") S.debug = !S.debug;
   if (e.key === "Escape" && MOD.attivo) { chiudiModale(); return; }
@@ -508,7 +511,7 @@ function aggiorna(dt) {
     const dx = c.tx - S.px, dy = c.ty - S.py, d = Math.hypot(dx, dy), passo = v * dt;
     S.camminaT += dt;
     // vista: di fronte se scende verso lo schermo, di schiena se sale, altrimenti di lato
-    if (d > 1) S.vista = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? "fronte" : "retro") : "lato";
+    if (d > 1) S.vista = L ? "lato" : Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? "fronte" : "retro") : "lato";
     if (d <= passo) { S.px = c.tx; S.py = c.ty; S.camm = null; S.camminaT = 0; if (c.fine) c.fine(); }
     else { S.px += dx / d * passo; S.py += dy / d * passo; if (Math.abs(dx) > 0.3) S.verso = dx >= 0 ? 1 : -1; }
   }
@@ -519,7 +522,8 @@ function aggiorna(dt) {
   }
   if (S.banner.t > 0) S.banner.t -= dt;
   S.hover = null;
-  if (S.mouse.dentro && S.mouse.y < SH && !S.occupato && !MOD.attivo && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
+  if (L) aggiornaLotta(dt);
+  if (S.modo === "gioco" && S.mouse.dentro && S.mouse.y < SH && !S.occupato && !MOD.attivo && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
 }
 
 // ---------- disegno: mondo ----------
@@ -586,6 +590,7 @@ function disegnaHUD() {
   testo("COSMO", 9, 7, COL.ciano); barra(46, 7, 80, 7, S.cosmo / S.cosmoMax, "#6a5acd", "#b9b4f2");
   testo("STAMINA", 9, 18, COL.verde); barra(46, 18, 80, 7, S.stamina / S.staminaMax, "#3da35d", "#a6e68a");
   if (S.pg) { testo("VITA", 9, 29, COL.rosso); barra(46, 29, 80, 7, S.pg.vita_cur / S.pg.vita_max, "#b8342c", "#f08a6a"); }
+  if (L) return;
   box(238, 4, 78, 27);
   ctx.fillStyle = COL.ciano; ctx.fillRect(245, 11, 12, 2); ctx.fillRect(246, 14, 10, 1);
   for (let i = 0; i < 4; i++) ctx.fillRect(247 + i * 3, 15, 2, 9);
@@ -641,18 +646,19 @@ function disegna() {
   mondo();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   disegnaScena();
-  disegnaSprite();
+  if (L) disegnaCombattenti(); else disegnaSprite();
   if (S.debug) disegnaDebug();
   ui();
   ctx.font = FONT; ctx.textBaseline = "top";
   disegnaHUD();
+  if (L) disegnaRivaleHUD();
   if (S.banner.t > 0) {
     ctx.globalAlpha = Math.min(1, S.banner.t * 2);
     const w = ctx.measureText(S.banner.s).width + 12; box(Math.round((UW - w) / 2), 36, Math.round(w), 13);
     testo(S.banner.s, (UW - w) / 2 + 6, 40, COL.oroChiaro); ctx.globalAlpha = 1;
   }
   if (S.debug) testo(`src ${Math.round(S.mouse.x / K)},${Math.round(S.mouse.y / K + S.scena.taglio)}  [D=debug]`, 140, USH - 10, "#ffffff");
-  disegnaPannello();
+  if (L) disegnaPannelloLotta(); else disegnaPannello();
   ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
   if (S.fade.v > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade.v})`; ctx.fillRect(0, 0, UW, UH); }
   disegnaModale();
@@ -687,11 +693,6 @@ function applicaPG(pg) {
   if (!pg.is_knight && S.costume === "armatura") S.costume = "civile";
 }
 async function aggiornaPG() { applicaPG(await api(`/characters/${S.pgId}`)); }
-function apriGiocoCompleto(scheda, frase) {
-  parla(frase || "Questa parte si gioca nel gioco completo: si apre in un'altra scheda.");
-  const w = window.open(`/app?pg=${S.pgId}&tab=${scheda}`, "_blank");
-  if (!w) parla("Il browser ha bloccato la nuova scheda: apri /app dal menu del gioco.");
-}
 
 // ---------- finestre (scheda, percorso, allenamento) ----------
 // Riquadro modale nello spazio interfaccia: titolo, testo a pagine, pulsanti.
@@ -764,7 +765,6 @@ function apriScheda() {
   ].join("\n");
   apriModale({ titolo: "SCHEDA DEL CAVALIERE", testo: t, bottoni: [
     { label: "Aggiorna", fai: () => inModale(async () => { await aggiornaPG(); apriScheda(); }) },
-    { label: "Gioco completo", fai: () => { chiudiModale(); apriGiocoCompleto("sheet", "Apro la scheda completa."); } },
     { label: "Chiudi", fai: chiudiModale }] });
 }
 
@@ -781,7 +781,7 @@ async function apriPercorso(esito) {
   if (tp.ready_for_trial) {
     apriModale({ titolo: "LA PROVA FINALE", testo: (esito ? esito + "\n\n" : "") +
       "Hai completato l'addestramento. Resta uno scontro vero contro chi ti ha accompagnato fin qui. Puoi fallire: in quel caso tornerai a prepararti e potrai riprovare.",
-      bottoni: [{ label: "Affronta la prova (gioco completo)", fai: () => { chiudiModale(); apriGiocoCompleto("percorso", "La Prova Finale si combatte nel gioco completo."); } }, chiudi] });
+      bottoni: [{ label: "Affronta la Prova Finale", colore: COL.oroChiaro, fai: () => inModale(() => iniziaDaPercorso("trial")) }, chiudi] });
     return;
   }
   const st = tp.stage;
@@ -804,10 +804,9 @@ async function apriPercorso(esito) {
     }) })).concat([chiudi]) });
     prova();
   } else if (st.type === "spar") {
-    apriModale({ titolo, testo: testoBase, bottoni: [{ label: "Scontro di prova (gioco completo)", fai: () => { chiudiModale(); apriGiocoCompleto("percorso", "Lo scontro di prova si combatte nel gioco completo."); } }, chiudi] });
+    apriModale({ titolo, testo: testoBase, bottoni: [{ label: "Inizia lo scontro di prova", colore: COL.oroChiaro, fai: () => inModale(() => iniziaDaPercorso("spar")) }, chiudi] });
   } else {
-    apriModale({ titolo, testo: testoBase + "\n\n(Tappa di tipo sconosciuto: continua nel gioco completo.)",
-      bottoni: [{ label: "Gioco completo", fai: () => { chiudiModale(); apriGiocoCompleto("percorso"); } }, chiudi] });
+    apriModale({ titolo, testo: testoBase, bottoni: [avanti, chiudi] });
   }
 }
 
@@ -839,6 +838,323 @@ function apriAllenamento(log) {
     mostra(r.log.map(e => (e.day ? `${e.day} ${e.focus}: ` : "") + e.message));
   });
   mostra(log);
+}
+
+// ---------- combattimenti (arena, scontro di prova, Prova Finale) ----------
+// Le regole restano sul server (POST .../arena/declare|react|move|retreat): qui lo scontro
+// si disegna nella scena dell'arena, proiettando la griglia 10x10 del server sulla sabbia.
+const MISCHIA = 2.0;                 // entro questa distanza funziona anche l'Attacco Base (server)
+const DIFESA_BASE = 10;
+const costoTecnica = t => (t.name === "Attacco Base" || !t.power) ? 0 : Math.max(1, Math.floor(t.power / 10));
+const difensiva = t => (t.tech_type || "").toLowerCase().includes("difensiv");
+const doppia = t => (t.tech_type || "").toLowerCase().includes("entrambe");
+const COLORE_ELEMENTO = { fuoco: "#ff7043", ghiaccio: "#9fe4ff", acqua: "#4fc3f7", fulmine: "#fff176",
+  vento: "#c5e1a5", terra: "#a1887f", luce: "#fffde7", oscurit: "#9575cd", veleno: "#81c784" };
+function coloreElemento(tipo) {
+  const t = (tipo || "").toLowerCase();
+  for (const [k, c] of Object.entries(COLORE_ELEMENTO)) if (t.includes(k)) return c;
+  return "#ffd54f";
+}
+let L = null;                        // scontro in corso
+// x-estremi del poligono camminabile all'altezza y
+function bordiA(y, P) {
+  const xs = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+  }
+  return xs.length ? [Math.min(...xs), Math.max(...xs)] : [Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0]))];
+}
+function estremiY(P) { const ys = P.map(p => p[1]); return [Math.min(...ys), Math.max(...ys)]; }
+function grigliaAMondo(g) {
+  const P = S.scena.walk, [y0, y1] = estremiY(P);
+  const y = y0 + (y1 - y0) * (0.12 + 0.76 * g.y / 10);
+  const [xl, xr] = bordiA(y, P);
+  return [xl + (xr - xl) * (0.08 + 0.84 * g.x / 10), y];
+}
+function mondoAGriglia(x, y) {
+  const P = S.scena.walk, [y0, y1] = estremiY(P);
+  const gy = Math.max(0, Math.min(10, ((y - y0) / (y1 - y0) - 0.12) / 0.76 * 10));
+  const [xl, xr] = bordiA(y, P);
+  const gx = Math.max(0, Math.min(10, ((x - xl) / (xr - xl) - 0.08) / 0.84 * 10));
+  return { x: Math.round(gx * 10) / 10, y: Math.round(gy * 10) / 10 };
+}
+// aspetto casuale ma fisso per ogni rivale (ricavato dal nome)
+function aspettoRivale(nome) {
+  let h = 2166136261;
+  for (const c of nome) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const r = n => { h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; return h % n; };
+  const sesso = r(4) === 0 ? "F" : "M", st = stiliCapelli(sesso), rt = ritrattiSesso(sesso);
+  return { sesso, capelli: st[r(st.length)].id, tintaCapelli: COLORI_CAPELLI[r(COLORI_CAPELLI.length)][1],
+           tintaPelle: COLORI_PELLE[r(COLORI_PELLE.length)][1], ritratto: rt.length ? rt[r(rt.length)].id : null };
+}
+async function preparaRivale(avv, tipo) {
+  // compagni d'addestramento (scontro di prova, Prova Finale): ancora senza armatura, in tunica
+  const tunica = tipo !== "arena", a = aspettoRivale(avv.name);
+  const t = tunica ? "T1_tunica" : tenutaDaArmatura(avv), c = tunica ? null : tintaDaArmatura(avv, t), g = a.sesso + "_" + t;
+  await caricaGruppo(g);
+  return costruisciSet(g, c ? { metallo: c } : {}, a);
+}
+async function tecnichePG() {
+  let extra = [];
+  try { extra = (await api(`/characters/${S.pgId}/custom-techniques`)).techniques || []; } catch (e) {}
+  return (S.pg.techniques || []).concat(extra);
+}
+// avvia uno scontro: tipo = "arena" | "spar" | "trial"
+async function iniziaLotta(tipo, bs) {
+  const rivale = await preparaRivale(bs.opponent, tipo);
+  const tecniche = await tecnichePG();
+  const ritorno = { scena: S.scena.id, px: S.px, py: S.py, costume: S.costume };
+  entraScena("arena", [S.px, S.py], true);
+  L = { tipo, bs, rivale, tecniche, log: [], menu: "base", pagina: 0, occupato: false, fine: null,
+        ox: 0, oy: 0, otx: 0, oty: 0, overso: -1, oanim: null, raggio: null, ritorno };
+  [L.ox, L.oy] = grigliaAMondo(bs.opponent_position);
+  [L.otx, L.oty] = [L.ox, L.oy];
+  [S.px, S.py] = grigliaAMondo(bs.player_position);
+  S.camm = null; S.anim = null; S.vista = "lato"; S.verbo = null; S.coda = []; S.testo = null;
+  if (S.pg.is_knight) S.costume = "armatura";
+  const o = bs.opponent;
+  L.log.push(`Si fa avanti ${o.name} (${o.divinity}, ${o.faction}, livello armatura ${o.armor_level}).`);
+  if (tipo === "trial") L.log.push("È la Prova Finale: non puoi ritirarti.");
+  S.banner = { s: tipo === "trial" ? "PROVA FINALE" : tipo === "spar" ? "SCONTRO DI PROVA" : "ARENA", t: 2.4 };
+  S.modo = "lotta";
+}
+const animaRivale = (tipo, dur) => { L.oanim = { tipo, fino: now() + dur, t0: now() }; };
+// applica la risposta del server (declare / react / move)
+function esitoLotta(r) {
+  if (r.character) applicaPG(r.character);
+  if (L.tipo === "arena" || S.pg.is_knight) S.costume = IMG.sprite.armatura ? S.costume : "civile";
+  L.log.push(...(r.log || []));
+  L.menu = "base"; L.pagina = 0;
+  if (r.fight_over) {
+    L.fine = { won: r.won, ...r };
+    animazione(r.won ? "vittoria" : "ko", 9999); animaRivale(r.won ? "ko" : "vittoria", 9999);
+    L.log.push(r.won ? "VITTORIA!" : "Sei stato sconfitto.");
+    return;
+  }
+  const bs = r.battle_state; L.bs = bs;
+  const [px, py] = grigliaAMondo(bs.player_position);
+  if (Math.hypot(px - S.px, py - S.py) > 1) camminaA(px, py);
+  [L.otx, L.oty] = grigliaAMondo(bs.opponent_position);
+  const e = bs.last_effect;
+  if (e && !r.solo_movimento) {
+    const mio = e.attacker === "player";
+    if (mio) animazione("attacco", 0.5); else animaRivale("attacco", 0.5);
+    const tipoDif = e.outcome === "hit" ? "colpito" : e.outcome === "blocked" ? "parata" : null;
+    if (tipoDif) dopo(0.25, () => { if (L) mio ? animaRivale(tipoDif, 0.6) : animazione(tipoDif, 0.6); });
+    if (e.outcome !== "miss") L.raggio = { da: mio ? "p" : "o", col: coloreElemento(e.tech_type), fino: now() + 0.45 };
+  }
+  if (bs.pending_opponent_technique) {
+    L.log.push(`Come rispondi a ${bs.pending_opponent_technique.name}?`);
+  }
+}
+async function azioneLotta(fn, soloMovimento) {
+  if (!L || L.occupato || L.fine) return;
+  L.occupato = true;
+  try { const r = await fn(); if (soloMovimento) r.solo_movimento = true; esitoLotta(r); }
+  catch (e) { L.log.push("(" + e.message + ")"); }
+  if (L) L.occupato = false;
+}
+const corpoTecnica = (pre, t) => ({ [pre + "_name"]: t.name, [pre + "_power"]: t.power, [pre + "_type"]: t.tech_type || null,
+  [pre + "_launch_desc"]: t.launch_desc || null, [pre + "_effect_desc"]: t.effect_desc || null });
+function attacca(t) {
+  azioneLotta(() => api(`/characters/${S.pgId}/arena/declare`, { action: "attacca", battle_state: L.bs,
+    technique_name: t.name, technique_power: t.power, technique_type: t.tech_type || null,
+    technique_launch_desc: t.launch_desc || null, technique_effect_desc: t.effect_desc || null }));
+}
+function caricaCosmo() {
+  animazione("carica", 1.2);
+  azioneLotta(() => api(`/characters/${S.pgId}/arena/declare`, { action: "carica", battle_state: L.bs }));
+}
+function reagisci(azione, t) {
+  const corpo = { action: azione, battle_state: L.bs };
+  if (azione === "difenditi" && t) Object.assign(corpo, corpoTecnica("defense_technique", t));
+  if (azione === "contrattacca" && t) Object.assign(corpo, corpoTecnica("counter_technique", t));
+  azioneLotta(() => api(`/characters/${S.pgId}/arena/react`, corpo));
+}
+function muoviLotta(x, y) {
+  if (L.bs.pending_opponent_technique) { L.log.push("Prima rispondi all'attacco."); return; }
+  const g = mondoAGriglia(x, y);
+  azioneLotta(() => api(`/characters/${S.pgId}/arena/move`, { x: g.x, y: g.y, battle_state: L.bs }), true);
+}
+async function ritirati() {
+  if (L.occupato) return;
+  L.occupato = true;
+  try { applicaPG((await api(`/characters/${S.pgId}/arena/retreat`, {})).character); }
+  catch (e) { L.log.push("(" + e.message + ")"); L.occupato = false; return; }
+  esciLotta("Mi ritiro dallo scontro. Un'altra volta.");
+}
+function esciLotta(frase) {
+  const r = L.ritorno; L = null; S.anim = null;
+  S.modo = "gioco"; S.costume = IMG.sprite[r.costume] ? r.costume : "civile";
+  if (!S.pg.is_knight && S.costume === "armatura") S.costume = "civile";
+  entraScena(r.scena, [r.px, r.py], true);
+  if (frase) parla(frase);
+}
+// fine dello scontro: cosa succede dipende dal tipo
+function concludiLotta() {
+  const f = L.fine, tipo = L.tipo;
+  esciLotta();
+  if (tipo === "arena") { parla(f.won ? "Vittoria! Al Santuario parleranno di questo scontro." : "Sconfitto... la prossima volta andrà meglio."); return; }
+  if (tipo === "spar") {
+    apriModale({ titolo: f.won ? "SCONTRO VINTO" : "SCONTRO PERSO",
+      testo: (f.won ? "Hai avuto la meglio sul tuo compagno." : "Il tuo compagno ha avuto la meglio, ma hai imparato molto.") + "\n\nL'addestramento prosegue comunque.",
+      bottoni: [{ label: "Torna dal maestro", fai: () => inModale(async () => { await aggiornaPG(); await apriPercorso(); }) }] });
+    return;
+  }
+  // Prova Finale
+  if (f.won) {
+    apriModale({ titolo: "SEI UN CAVALIERE", testo: `Hai superato la Prova Finale. L'armatura ${S.pg.armor_name} ora è tua: la trovi nel baule della tua camera.`,
+      bottoni: [{ label: "Avanti", fai: () => inModale(async () => { await aggiornaPG(); await costruisciCostumi(); chiudiModale(); }) }] });
+    return;
+  }
+  sceltaDopoProva(f.companion_fates);
+}
+const testoDestini = d => d && d.length ? "\n\n" + d.join("\n") : "";
+function sceltaDopoProva(destini) {
+  const fatto = (titolo, testo) => apriModale({ titolo, testo, bottoni: [{ label: "Chiudi", fai: chiudiModale }] });
+  apriModale({ titolo: "PROVA FALLITA", testo: "Hai fallito la Prova Finale. Cosa farai adesso?" + testoDestini(destini), bottoni: [
+    { label: "Ritenta", fai: () => inModale(async () => {
+        await api(`/characters/${S.pgId}/training-path/trial/retry`, {}); await aggiornaPG();
+        fatto("SI RIPARTE", "Torni ad allenarti per qualche tappa, poi potrai ritentare la Prova."); }) },
+    { label: "Riaddestrati altrove", fai: () => inModale(async () => {
+        const r = await api(`/characters/${S.pgId}/training-path/trial/retrain`, {}); await aggiornaPG(); await costruisciCostumi();
+        fatto("UNA NUOVA STRADA", `Ora ti addestri per: ${r.new_armor_name}.` + testoDestini(r.companion_fates)); }) },
+    { label: "Diventa Soldato Semplice", fai: () => inModale(async () => {
+        const r = await api(`/characters/${S.pgId}/training-path/trial/become-soldier`, {}); await aggiornaPG();
+        fatto("SOLDATO SEMPLICE", "Rinunci all'armatura e servi il Santuario come soldato." + testoDestini(r.companion_fates)); }) },
+    { label: "Rinuncia alla vita", colore: COL.rosso, fai: () => apriModale({ titolo: "SEI SICURO?",
+        testo: "La morte è definitiva: il personaggio viene cancellato per sempre.", bottoni: [
+        { label: "Sì, è la fine", colore: COL.rosso, fai: () => inModale(async () => {
+            await api(`/characters/${S.pgId}/training-path/trial/die`, {});
+            S.pgId = null; S.pg = null; S.aspetto = null; S.scena = null; chiudiModale();
+            try { localStorage.removeItem(SALVA_CHIAVE); } catch (e) {}
+            apriCreazione(); }) },
+        { label: "No, torna indietro", fai: () => sceltaDopoProva(destini) }] }) }] });
+}
+
+// --- disegno dello scontro ---
+function frameRivale() {
+  const set = L.rivale, a = L.oanim, t = now();
+  if (a && t < a.fino) { const q = seq(set, a.tipo, "fermo"); return set.frames[q[Math.floor((t - a.t0) * 6) % q.length]]; }
+  if (Math.hypot(L.otx - L.ox, L.oty - L.oy) > 1) { const c = cicloCammina(set, "cammina"); return set.frames[c[Math.floor(t * 8) % c.length]]; }
+  return set.frames[set.pose.fermo[0]];
+}
+function aggiornaLotta(dt) {
+  const dx = L.otx - L.ox, dy = L.oty - L.oy, d = Math.hypot(dx, dy), v = 150 * dt;
+  if (d <= v) { L.ox = L.otx; L.oy = L.oty; } else { L.ox += dx / d * v; L.oy += dy / d * v; }
+  if (!S.camm) S.verso = L.ox >= S.px ? 1 : -1;
+  L.overso = S.px >= L.ox ? 1 : -1;
+}
+function disegnaCombattenti() {
+  const pset = IMG.sprite[S.costume], sp = scalaA(S.py), so = scalaA(L.oy);
+  // a distanza di mischia le due figure si sovrapporrebbero: solo nel disegno le teniamo un passo più in là
+  let px = S.px, ox = L.ox;
+  const min = 46 * (sp + so) / 2, dx = ox - px;
+  if (Math.abs(dx) < min && Math.abs(L.oy - S.py) < 30) { const m = (px + ox) / 2, sgn = dx >= 0 ? 1 : -1; px = m - sgn * min / 2; ox = m + sgn * min / 2; }
+  const io = () => { ombra(px, S.py, sp); disegnaFigura(pset, frameCorrente(), px, S.py, sp * pset.fattore, S.verso); };
+  const lui = () => { ombra(ox, L.oy, so); disegnaFigura(L.rivale, frameRivale(), ox, L.oy, so * L.rivale.fattore, L.overso); };
+  if (S.py < L.oy) { io(); lui(); } else { lui(); io(); }
+  if (L.raggio && now() < L.raggio.fino) {
+    const a = [px, S.py - ALT_RIF * 0.6 * sp], b = [ox, L.oy - ALT_RIF * 0.6 * so];
+    const [da, a2] = L.raggio.da === "p" ? [a, b] : [b, a];
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = L.raggio.col; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(da[0], da[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+function disegnaRivaleHUD() {
+  const o = L.bs.opponent;
+  box(196, 4, 120, 38);
+  testo(o.name.length > 22 ? o.name.slice(0, 21) + "…" : o.name, 201, 7, COL.oroChiaro);
+  testo("VITA", 201, 18, COL.rosso); barra(234, 18, 76, 7, Math.max(0, o.vita_cur) / o.vita_max, "#b8342c", "#f08a6a");
+  testo("COSMO", 201, 29, COL.ciano); barra(234, 29, 76, 7, Math.max(0, o.cosmo_cur) / o.cosmo_max, "#6a5acd", "#b9b4f2");
+}
+// pannello comandi dello scontro: pulsanti a sinistra, cronaca a destra
+const LOTTA_BOT = [];
+function bottoniLotta() {
+  if (L.fine) return [{ label: "Continua", fai: concludiLotta, colore: COL.oroChiaro }];
+  if (L.occupato) return [];
+  const p = S.pg, pp = L.bs.player_position, op = L.bs.opponent_position, dist = Math.hypot(pp.x - op.x, pp.y - op.y);
+  const offensive = [{ name: "Attacco Base", power: 20 }].concat(L.tecniche.filter(t => !difensiva(t) || doppia(t)));
+  const voce = (t, fai) => {
+    const c = costoTecnica(t), ok = p.cosmo_cur >= c && (t.name !== "Attacco Base" || dist <= MISCHIA);
+    const lontano = t.name === "Attacco Base" && dist > MISCHIA;
+    return { label: lontano ? "Attacco Base: avvicinati" : `${t.name.slice(0, 15)} ${t.power}${c ? " (" + c + ")" : ""}`, fai: ok ? fai : null };
+  };
+  const indietro = { label: "< Indietro", fai: () => { L.menu = "base"; L.pagina = 0; } };
+  if (L.bs.pending_opponent_technique) {
+    if (L.menu === "difesa") return [{ label: `Difesa Base ${DIFESA_BASE}`, fai: () => reagisci("difenditi", { name: "Difesa Base", power: DIFESA_BASE }) }]
+      .concat(L.tecniche.filter(difensiva).map(t => ({ label: `${t.name.slice(0, 15)} ${t.power}`, fai: () => reagisci("difenditi", t) })), [indietro]);
+    if (L.menu === "contro") return offensive.map(t => voce(t, () => reagisci("contrattacca", t))).concat([indietro]);
+    return [{ label: "Difenditi", fai: () => { L.menu = "difesa"; L.pagina = 0; } },
+            { label: "Contrattacca", fai: () => { L.menu = "contro"; L.pagina = 0; } },
+            { label: "Incassa il colpo", fai: () => reagisci("incassa") }];
+  }
+  const carico = (L.bs.player_charged_turns || 0) > 0;
+  // oltre metà dei Punti Movimento in un round non si attacca più (server): resta solo chiudere il turno
+  const stanco = (L.bs.player_moved_this_round || 0) > (p.movement_points || 3) * 0.5;
+  const lista = stanco ? [] : offensive.map(t => voce(t, () => attacca(t)));
+  if (stanco || dist > MISCHIA) lista.unshift({ label: "Fine del turno", colore: COL.oroChiaro, fai: () => attacca({ name: "Attacco Base", power: 20 }) });
+  lista.push({ label: carico ? `Carico (${L.bs.player_charged_turns} turni)` : "Carica il Cosmo",
+               fai: p.senses && p.senses.sesto && !carico ? caricaCosmo : null });
+  if (L.tipo !== "trial") lista.push({ label: "Ritirati", fai: ritirati });
+  return lista;
+}
+function disegnaPannelloLotta() {
+  const Y = USH;
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, Y, UW, UH - Y);
+  ctx.fillStyle = COL.oro; ctx.fillRect(0, Y, UW, 1);
+  LOTTA_BOT.length = 0;
+  const tutti = bottoniLotta(), PER = 8, pagine = Math.max(1, Math.ceil(tutti.length / PER));
+  L.pagina = Math.min(L.pagina, pagine - 1);
+  const vis = tutti.slice(L.pagina * PER, (L.pagina + 1) * PER);
+  const ux = S.mouse.x / U, uy = S.mouse.y / U;
+  vis.forEach((b, i) => {
+    const r = { x: 4 + Math.floor(i / 4) * 92, y: Y + 4 + (i % 4) * 13, w: 90, h: 12, fai: b.fai };
+    const ov = b.fai && S.mouse.dentro && dentro(r, ux, uy);
+    ctx.fillStyle = ov ? "#3a3016" : COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h);
+    testo(b.label, r.x + 3, r.y + 3, !b.fai ? "#4a4868" : (ov ? COL.oroChiaro : (b.colore || COL.testo)));
+    if (b.fai) LOTTA_BOT.push(r);
+  });
+  if (pagine > 1) {
+    const r = { x: 188, y: Y + 4, w: 12, h: 51, fai: () => { L.pagina = (L.pagina + 1) % pagine; } };
+    ctx.fillStyle = COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h); testo(">", r.x + 3, r.y + 22, COL.oroChiaro); LOTTA_BOT.push(r);
+  }
+  if (L.occupato) testo("...", 8, Y + 22, COL.dim);
+  // cronaca: le ultime righe (clic = cronaca completa)
+  box(204, Y + 2, 112, 54);
+  const rl = [];
+  for (const m of L.log.slice(-6)) rl.push(...righe(m, 104));
+  const ult = rl.slice(-6);
+  ult.forEach((r, i) => testo(r, 208, Y + 6 + i * 8, i === ult.length - 1 ? COL.testo : COL.dim));
+  LOTTA_BOT.push({ x: 204, y: Y + 2, w: 112, h: 54, fai: () => apriModale({ titolo: "CRONACA DELLO SCONTRO", testo: L.log.join("\n"),
+    bottoni: [{ label: "Chiudi", fai: chiudiModale }] }) });
+  if (!L.fine && !L.occupato && !L.bs.pending_opponent_technique) testo("Clic sulla sabbia per muoverti", 6, Y - 9, COL.dim);
+}
+function lottaClick(ux, uy, mx, my) {
+  if (my < SH) { if (!L.fine && !L.occupato) muoviLotta(mx, my); return; }
+  for (const b of LOTTA_BOT) if (dentro(b, ux, uy)) { b.fai(); return; }
+}
+// inizio degli scontri: arena (Cavalieri) e percorso dell'Apprendista
+function sfidaArena() {
+  const chiudi = { label: "Chiudi", fai: chiudiModale };
+  const scelta = async diff => {
+    const c = (await api(`/characters/${S.pgId}/arena/candidates?difficulty=${diff}`, {})).candidates;
+    apriModale({ titolo: `SFIDANTI (${diff.toUpperCase()})`,
+      testo: c.map((o, i) => `${i + 1}. ${o.name}\n   ${o.divinity}, ${o.faction} · livello ${o.armor_level} · Vita ${o.vita_max} · Cosmo ${o.cosmo_max}`).join("\n"),
+      bottoni: c.map((o, i) => ({ label: `Sfida ${i + 1}`, fai: () => inModale(async () => {
+        const bs = (await api(`/characters/${S.pgId}/arena/opponent`, { opponent: o })).battle_state;
+        await iniziaLotta("arena", bs); chiudiModale(); }) }))
+        .concat([{ label: "Altri sfidanti", fai: () => inModale(() => scelta(diff)) }, chiudi]) });
+  };
+  apriModale({ titolo: "ARENA DEL SANTUARIO", testo: "Quanto vuoi rischiare? Più forte è lo sfidante, più fama e denaro porta la vittoria.",
+    bottoni: ["facile", "medio", "difficile"].map(d => ({ label: d[0].toUpperCase() + d.slice(1), fai: () => inModale(() => scelta(d)) })).concat([chiudi]) });
+}
+async function iniziaDaPercorso(tipo) {
+  const url = tipo === "spar" ? "training-path/spar/start" : "training-path/trial/start";
+  const bs = (await api(`/characters/${S.pgId}/${url}`, {})).battle_state;
+  await iniziaLotta(tipo, bs); chiudiModale();
 }
 
 // ---------- creazione del personaggio ----------
@@ -1113,5 +1429,6 @@ caricaTutto().then(async () => {
 }).catch(e => { disegnaCaricamento("Errore di caricamento: " + e); console.error(e); });
 
 // hook per i test automatici
-window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI };
+window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
+                   get L() { return L; }, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();

@@ -579,4 +579,14 @@ def generate_trial_opponent(conn: sqlite3.Connection, opponent_is_master: bool, 
     aspiranti competono per la stessa Cloth, non per armature diverse
     - non più "un pari della tua fascia" con un'armatura a caso)."""
     armor_name = master_armor_name if opponent_is_master else player_armor["name"]
-    return build_opponent_from_armor(conn, armor_name, opponent_name)
+    opponent = build_opponent_from_armor(conn, armor_name, opponent_name)
+    if not opponent_is_master:
+        # Un compagno è un altro aspirante, non il PNG che oggi possiede
+        # quella Cloth: niente barre persistite del roster. Prima il
+        # compagno ereditava Vita/Cosmo del PNG (a 0 dopo lo scontro di
+        # prova, perché perdeva come "lui") e la Prova Finale partiva
+        # già vinta; e la sconfitta del compagno feriva quel PNG.
+        opponent["vita_cur"] = opponent["vita_max"]
+        opponent["cosmo_cur"] = opponent["cosmo_max"]
+        opponent["is_roster_linked"] = False
+    return opponent

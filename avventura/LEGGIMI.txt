@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.5.0
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.6.0
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -18,8 +18,17 @@ Collegamento al gioco vero: se l'avventura è aperta dal server del gioco (/avve
   - Centro Allenamento (usa manichini, pesi o il campo): Apprendista = tappe del maestro
     (racconto, scelte, prove); Cavaliere = programma settimanale (Avanza settimana / mese)
   - baule della camera: l'armatura vera, solo da Cavaliere, con sagoma e colore della sua fazione
-  - scontro di prova, Prova Finale e arena si giocano nel gioco completo (/app), che si apre
-    in un'altra scheda già sul personaggio giusto
+  - combattimenti dentro l'avventura, nella scena dell'arena: scontro di prova e Prova Finale
+    (dal percorso del maestro), sfide d'arena per i Cavalieri (portale dell'arena, scelta di
+    difficoltà e sfidante). La griglia 10x10 del server è proiettata sulla sabbia: clic sulla
+    sabbia = muoversi; pannello = tecniche (costo in Cosmo tra parentesi), Carica il Cosmo,
+    Fine del turno, Ritirati (non nella Prova); quando il rivale attacca: Difenditi /
+    Contrattacca / Incassa. Clic sulla cronaca = cronaca completa. Il rivale ha un aspetto
+    casuale ma fisso (ricavato dal nome); i compagni d'addestramento sono in tunica.
+  - Prova Finale fallita: Ritenta, Riaddestrati altrove, Diventa Soldato Semplice, Rinuncia
+    alla vita (con conferma; il personaggio viene cancellato e si torna alla creazione)
+  - ancora solo nella vecchia interfaccia (/app): missioni, meditazione, taverna, cronaca,
+    gerarchia, attività da soldato, tecniche personalizzate
   Aperta senza server, l'avventura funziona come prima (tutto locale).
 
 Creazione del personaggio (alla prima partita, o in qualsiasi momento con il tasto C):
@@ -53,3 +62,5 @@ Versioni:
   V.0.3.0  teste con capelli montate sui corpi
   V.0.4.0  creazione del personaggio (aspetto salvato con la partita)
   V.0.5.0  collegamento alle API: personaggio, scheda, calendario, percorso, programma settimanale
+  V.0.6.0  combattimenti nell'avventura: scontro di prova, Prova Finale (con le scelte dopo il
+           fallimento) e arena; tolti i rimandi al gioco completo
