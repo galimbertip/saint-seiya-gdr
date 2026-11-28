@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.10.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.11.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -455,9 +455,10 @@ cv.addEventListener("pointerdown", e => {
   if (!S.caricato) return;
   const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
   if (S.modo === "crea") { if (e.button === 0) creaClick(p.x / U, p.y / U); return; }
-  if (S.modo !== "gioco" && S.modo !== "lotta") return;
+  if (S.modo !== "gioco" && S.modo !== "lotta" && S.modo !== "difesa") return;
   if (MOD.attivo) { if (e.button === 0) modaleClick(p.x / U, p.y / U); return; }
   if (S.modo === "lotta") { if (e.button === 0) lottaClick(p.x / U, p.y / U, p.x, p.y); return; }
+  if (S.modo === "difesa") { if (e.button === 0) difesaClick(p.x / U, p.y / U, p.x, p.y); return; }
   if (e.button === 2) { S.verbo = null; return; }
   if (S.fade.dir !== 0) return;
   if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
@@ -474,7 +475,7 @@ cv.addEventListener("pointerdown", e => {
   }
 });
 addEventListener("keydown", e => {
-  if (S.modo === "lotta") { if (e.key === "Escape" && MOD.attivo) chiudiModale(); return; }
+  if (S.modo === "lotta" || S.modo === "difesa") { if (e.key === "Escape" && MOD.attivo) chiudiModale(); return; }
   if (S.modo !== "gioco" || document.activeElement === inputNome || document.activeElement === inputCampo) return;
   if (e.key === "d" || e.key === "D") S.debug = !S.debug;
   if (e.key === "Escape" && MOD.attivo) { chiudiModale(); return; }
@@ -526,7 +527,7 @@ function aggiorna(dt) {
     const dx = c.tx - S.px, dy = c.ty - S.py, d = Math.hypot(dx, dy), passo = v * dt;
     S.camminaT += dt;
     // vista: di fronte se scende verso lo schermo, di schiena se sale, altrimenti di lato
-    if (d > 1) S.vista = L ? "lato" : Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? "fronte" : "retro") : "lato";
+    if (d > 1) S.vista = L || (D && S.modo === "difesa") ? "lato" : Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? "fronte" : "retro") : "lato";
     if (d <= passo) { S.px = c.tx; S.py = c.ty; S.camm = null; S.camminaT = 0; if (c.fine) c.fine(); }
     else { S.px += dx / d * passo; S.py += dy / d * passo; if (Math.abs(dx) > 0.3) S.verso = dx >= 0 ? 1 : -1; }
   }
@@ -605,7 +606,7 @@ function disegnaHUD() {
   testo("COSMO", 9, 7, COL.ciano); barra(46, 7, 80, 7, S.cosmo / S.cosmoMax, "#6a5acd", "#b9b4f2");
   testo("STAMINA", 9, 18, COL.verde); barra(46, 18, 80, 7, S.stamina / S.staminaMax, "#3da35d", "#a6e68a");
   if (S.pg) { testo("VITA", 9, 29, COL.rosso); barra(46, 29, 80, 7, S.pg.vita_cur / S.pg.vita_max, "#b8342c", "#f08a6a"); }
-  if (L) return;
+  if (L || (D && S.modo === "difesa")) return;
   box(238, 4, 78, 27);
   ctx.fillStyle = COL.ciano; ctx.fillRect(245, 11, 12, 2); ctx.fillRect(246, 14, 10, 1);
   for (let i = 0; i < 4; i++) ctx.fillRect(247 + i * 3, 15, 2, 9);
@@ -661,19 +662,19 @@ function disegna() {
   mondo();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   disegnaScena();
-  if (L) disegnaCombattenti(); else disegnaSprite();
+  if (L) disegnaCombattenti(); else if (D && S.modo === "difesa") disegnaDifesa(); else disegnaSprite();
   if (S.debug) disegnaDebug();
   ui();
   ctx.font = FONT; ctx.textBaseline = "top";
   disegnaHUD();
-  if (L) disegnaRivaleHUD();
+  if (L) disegnaRivaleHUD(); else if (D && S.modo === "difesa") disegnaDifesaHUD();
   if (S.banner.t > 0) {
     ctx.globalAlpha = Math.min(1, S.banner.t * 2);
     const w = ctx.measureText(S.banner.s).width + 12; box(Math.round((UW - w) / 2), 36, Math.round(w), 13);
     testo(S.banner.s, (UW - w) / 2 + 6, 40, COL.oroChiaro); ctx.globalAlpha = 1;
   }
   if (S.debug) testo(`src ${Math.round(S.mouse.x / K)},${Math.round(S.mouse.y / K + S.scena.taglio)}  [D=debug]`, 140, USH - 10, "#ffffff");
-  if (L) disegnaPannelloLotta(); else disegnaPannello();
+  if (L) disegnaPannelloLotta(); else if (D && S.modo === "difesa") disegnaPannelloDifesa(); else disegnaPannello();
   ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
   if (S.fade.v > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade.v})`; ctx.fillRect(0, 0, UW, UH); }
   disegnaModale();
@@ -947,6 +948,11 @@ async function apriTaverna() {
     if (!t.occupants.length) { righeT.push(`${t.label}: vuoto`); continue; }
     righeT.push(`${t.label}: ` + t.occupants.map(o => { png.push(o); return `${o.npc_name} (${o.armor_name})`; }).join(", "));
   }
+  // l'Osservatore (con abbastanza fama) segnala chi ha già un'affinità promettente
+  try {
+    const os = await api(`/characters/${S.pgId}/scouted-allies`);
+    if (os.unlocked && os.allies.length) righeT.push("", "L'Osservatore ti segnala:", ...os.allies.map(a => `- ${a.npc_name || a.armor_name} (${a.armor_name}${a.divinity ? ", " + a.divinity : ""}), affinità ${a.affinity}`));
+  } catch (e) {}
   apriModale({ titolo: m.name.toUpperCase(), testo: righeT.join("\n") + "\n\nCon chi vuoi parlare?",
     bottoni: [{ label: m.bartender.name + " (bancone)", fai: () => inModale(() => apriConversazione(m.bartender.armor_name)) }]
       .concat(png.map(o => ({ label: o.npc_name, fai: () => inModale(() => apriConversazione(o.armor_name)) })))
@@ -1070,9 +1076,19 @@ async function apriDiario() {
     const b = await api(`/characters/${S.pgId}/biography`);
     const voci = b.entries.map(e => e.entry);
     apriModale({ titolo: "IL MIO DIARIO", testo: [b.sketch, ...voci].filter(Boolean).join("\n\n") || "Pagine ancora bianche.",
-      bottoni: [{ label: "Cronaca del mondo", fai: () => inModale(apriCronaca) }, chiudiB] });
+      bottoni: [{ label: "Cronaca del mondo", fai: () => inModale(apriCronaca) }, { label: "Scrivi le origini", fai: () => scriviOrigini(b.sketch || "") }, chiudiB] });
     MOD.attivo.pagina = 999;                 // si apre sull'ultima pagina, le voci più recenti
   });
+}
+// l'abbozzo delle origini (in cima al diario): l'unica parte che si scrive a mano
+function scriviOrigini(attuale) {
+  const campo = { etichetta: "Le tue origini (Invio per salvare)", valore: attuale, max: 600 };
+  const salva = () => { rilasciaCampo(); inModale(async () => {
+    await api(`/characters/${S.pgId}/background`, { biography: campo.valore.trim() }); await apriDiario(); }); };
+  apriModale({ titolo: "LE MIE ORIGINI", testo: "Chi eri prima del Santuario? Poche righe, in cima al diario. Le altre voci le scrive il gioco.",
+    campi: [campo], yCampo: 50, bottoni: [{ label: "Salva", colore: COL.verde, fai: salva }, { label: "Annulla", fai: () => { rilasciaCampo(); inModale(apriDiario); } }],
+    disegna: () => disegnaCampi(50), invio: salva });
+  attivaCampo(campo);
 }
 async function apriCronaca() {
   const c = await api("/world-chronicle");
@@ -1138,9 +1154,10 @@ async function apriMissioni() {
     const bronzo = S.pg.armor && S.pg.armor.faction === "Bronze Saint";
     apriModale({ titolo: "MISSIONI", testo: "Una voce dietro la maschera dorata: «Il Santuario ha bisogno di te. Scegli il tuo compito.»\n\n" +
       MISSIONI.map(([id, nome, desc]) => `${nome}: ${desc}` + (id === "galaxian_wars" && !bronzo ? " (non per la tua armatura)" : "")).join("\n\n") +
-      "\n\nDifesa a Ondate: per ora solo nella vecchia interfaccia.",
+      "\n\nDifesa a Ondate: 3 contro 3, quattro ondate da respingere con due alleati.",
       bottoni: MISSIONI.filter(([id]) => id !== "galaxian_wars" || bronzo).map(([id, nome]) => ({ label: nome.replace(/^(La|Le|Il) /, ""), fai: () => inModale(async () => {
-        await api(`/characters/${S.pgId}/mission/start`, { mission_id: id }); await apriMissioni(); }) })).concat([chiudiB]) });
+        await api(`/characters/${S.pgId}/mission/start`, { mission_id: id }); await apriMissioni(); }) }))
+        .concat([{ label: "Difesa a Ondate", fai: () => preparaDifesa() }, chiudiB]) });
     return;
   }
   if (ms.mission_id === "dodici_case") return casaMissione(ms.house);
@@ -1204,6 +1221,140 @@ function inferiMissione(f) {
 }
 function fineMissione(testoFine, eliminato) {
   apriModale({ titolo: eliminato ? "ELIMINATO DAL TORNEO" : "MISSIONE COMPIUTA", testo: (testoFine || "") + `\n\nDracme: ${S.pg.denaro} · Cosmo massimo: ${S.pg.cosmo_max}`, bottoni: [chiudiB] });
+}
+
+// ---------- Difesa a ondate (3 contro 3, iniziativa; il server muove alleati e nemici) ----------
+let D = null;
+async function preparaDifesa() {
+  const ruoli = { "Attacco Pesante": "attacco pesante", "Difensore": "difensore", "Controllo": "controllo", "Equilibrato": "equilibrato" };
+  apriModale({ titolo: "DIFESA A ONDATE", testo: "Un'ambientazione e una fazione nemica sempre diverse (mai la tua), 3 contro 3. Respingi 4 ondate con due alleati: chi cade resta caduto.\n\nChi porti con te?",
+    bottoni: [{ label: "Due alleati a caso", colore: COL.oroChiaro, fai: () => inModale(() => iniziaDifesa({ mode: "random" })) },
+      { label: "Scegli la squadra", fai: () => inModale(async () => {
+        const c = (await api(`/characters/${S.pgId}/defense-team-options`)).candidates, scelti = [];
+        const mostra = () => apriModale({ titolo: `SQUADRA (${scelti.length}/2)`,
+          testo: c.map((x, i) => `${i + 1}. ${x.npc_name} - ${x.armor_name}, ${ruoli[x.combat_role] || x.combat_role}` + (x.source === "legame" ? ` (legame, affinità ${x.affinity})` : "")).join("\n"),
+          bottoni: c.map((x, i) => ({ label: String(i + 1), colore: scelti.includes(x.armor_name) ? COL.oroChiaro : null, fai: () => {
+              const k = scelti.indexOf(x.armor_name);
+              if (k >= 0) scelti.splice(k, 1); else if (scelti.length < 2) scelti.push(x.armor_name);
+              mostra(); } }))
+            .concat([{ label: "Inizia", colore: scelti.length === 2 ? COL.verde : "#4a4868", fai: () => { if (scelti.length === 2) inModale(() => iniziaDifesa({ mode: "selected", ally_armor_names: scelti })); } },
+                     { label: "< Indietro", fai: () => preparaDifesa() }]) });
+        mostra();
+      }) }, { label: "< Missioni", fai: () => inModale(apriMissioni) }] });
+}
+async function iniziaDifesa(corpo) {
+  const bs = (await api(`/characters/${S.pgId}/defense/start`, corpo)).battle_state;
+  const ritorno = { scena: S.scena.id, px: S.px, py: S.py, costume: S.costume };
+  entraScena("arena", [S.px, S.py], true);
+  D = { bs, sets: {}, pos: {}, anim: {}, area: false, bersaglio: null, menu: "base", pagina: 0, occupato: false, fine: null, ritorno, log: [] };
+  await setDifesa();
+  S.costume = "armatura"; S.camm = null; S.anim = null; S.coda = []; S.testo = null; S.verso = 1;
+  [S.px, S.py] = D.pos.player;
+  D.log.push(`Difesa: ${bs.setting}, contro ${bs.enemy_faction}.`, ...bs.log.slice(-4));
+  S.banner = { s: "DIFESA - ONDATA " + bs.wave_number, t: 2.4 };
+  S.modo = "difesa"; chiudiModale();
+}
+// sprite e posti per le unità (anche quelle delle ondate nuove)
+async function setDifesa() {
+  const P = S.scena.walk, [y0, y1] = estremiY(P), cont = { allies: 0, enemies: 0 };
+  for (const u of Object.values(D.bs.units)) {
+    if (u.id === "player") D.sets[u.id] = IMG.sprite.armatura || IMG.sprite[S.costume];
+    else if (!D.sets[u.id]) D.sets[u.id] = await preparaRivale(u, "arena");
+    // formazione a scaglioni: ognuno un passo più indietro e più in fuori del precedente
+    const i = cont[u.side]++, y = y0 + (y1 - y0) * (0.18 + 0.32 * i), [xl, xr] = bordiA(y, P);
+    if (!D.pos[u.id]) D.pos[u.id] = [u.side === "allies" ? xl + (xr - xl) * (0.36 - 0.13 * i) : xl + (xr - xl) * (0.64 + 0.13 * i), y];
+  }
+}
+const turnoDi = bs => bs.initiative_order[bs.turn_index % bs.initiative_order.length];
+async function azioneDifesa(corpo) {
+  if (D.occupato || D.fine) return;
+  D.occupato = true;
+  const prima = Object.fromEntries(Object.values(D.bs.units).map(u => [u.id, u.vita_cur])), ondata = D.bs.wave_number, nLog = D.bs.log.length;
+  try {
+    const r = await api(`/characters/${S.pgId}/defense/action`, { battle_state: D.bs, actor_id: "player", ...corpo });
+    D.bs = r.battle_state;
+    D.log.push(...D.bs.log.slice(D.bs.wave_number === ondata ? nLog : 0));
+    if (corpo.action === "attacca") animazione("attacco", 0.5); else if (corpo.action === "carica") animazione("carica", 1);
+    for (const u of Object.values(D.bs.units)) if (prima[u.id] !== undefined && u.vita_cur < prima[u.id] && u.is_alive) {
+      if (u.id === "player") dopo(0.3, () => animazione("colpito", 0.6)); else D.anim[u.id] = { tipo: "colpito", fino: now() + 0.9, t0: now() + 0.3 };
+    }
+    if (D.bs.wave_number !== ondata) { await setDifesa(); S.banner = { s: "ONDATA " + D.bs.wave_number, t: 2 }; D.bersaglio = null; }
+    if (r.reward) { applicaPG(r.character); D.fine = { esito: D.bs.outcome, premio: r.reward }; D.log.push(D.bs.outcome === "victory" ? "DIFESA RIUSCITA!" : "Difesa fallita."); }
+    if (D.bersaglio && !(D.bs.units[D.bersaglio] || {}).is_alive) D.bersaglio = null;
+  } catch (e) { D.log.push("(" + e.message + ")"); }
+  D.occupato = false; D.menu = "base"; D.pagina = 0;
+}
+async function abbandonaDifesa() {
+  try { await api(`/characters/${S.pgId}/defense/abandon`, { battle_state: D.bs }); } catch (e) {}
+  esciDifesa();
+  apriModale({ titolo: "RITIRATA", testo: "Ti sei ritirato dal campo. Nessuna ricompensa per una resa volontaria.", bottoni: [chiudiB] });
+}
+function esciDifesa() {
+  const r = D.ritorno; D = null; S.anim = null; S.modo = "gioco";
+  S.costume = IMG.sprite[r.costume] ? r.costume : "civile";
+  entraScena(r.scena, [r.px, r.py], true);
+}
+function concludiDifesa() {
+  const f = D.fine; esciDifesa();
+  apriModale({ titolo: f.esito === "victory" ? "DIFESA RIUSCITA" : "DIFESA FALLITA",
+    testo: `Dracme guadagnate: ${f.premio.denaro}` + (f.premio.cosmo_max ? `\nCosmo massimo: +${f.premio.cosmo_max}` : ""), bottoni: [chiudiB] });
+}
+function bottoniDifesa() {
+  if (D.fine) return [{ label: "Continua", fai: concludiDifesa, colore: COL.oroChiaro }];
+  if (D.occupato) return [];
+  const io = D.bs.units.player;
+  if (!io.is_alive || turnoDi(D.bs) !== "player") return [{ label: "Abbandona", colore: COL.rosso, fai: abbandonaDifesa }];
+  const pronto = D.area || D.bersaglio;
+  const tec = [{ name: "Attacco Base", power: 20 }, ...(io.techniques || [])].map(t => ({ label: `${t.name.slice(0, 15)} ${t.power}`,
+    fai: pronto ? () => azioneDifesa({ action: "attacca", technique_name: t.name, technique_power: t.power, technique_type: t.tech_type || null,
+      target_mode: D.area ? "area" : "singolo", target_id: D.area ? null : D.bersaglio }) : null }));
+  return [{ label: D.area ? "Bersaglio: tutto campo" : "Bersaglio: singolo", colore: COL.ciano, fai: () => { D.area = !D.area; } },
+    ...tec, { label: "Difenditi", fai: () => azioneDifesa({ action: "difendi" }) }, { label: "Carica il Cosmo", fai: () => azioneDifesa({ action: "carica" }) },
+    { label: "Abbandona", colore: COL.rosso, fai: abbandonaDifesa }];
+}
+function unitaA(mx, my) {
+  for (const u of Object.values(D.bs.units)) {
+    if (!u.is_alive || u.side !== "enemies") continue;
+    const [x, y] = D.pos[u.id], s = scalaA(y);
+    if (Math.abs(mx - x) < 26 * s && my < y + 4 && my > y - ALT_RIF * s) return u.id;
+  }
+  return null;
+}
+function difesaClick(ux, uy, mx, my) {
+  if (my < SH) { const id = unitaA(mx, my); if (id && !D.fine) { D.bersaglio = id; D.area = false; } return; }
+  for (const b of LOTTA_BOT) if (dentro(b, ux, uy)) { b.fai(); return; }
+}
+function disegnaDifesa() {
+  const t = now(), cur = turnoDi(D.bs);
+  const unita = Object.values(D.bs.units).filter(u => u.is_alive || u.side === "allies").sort((a, b) => D.pos[a.id][1] - D.pos[b.id][1]);
+  for (const u of unita) {
+    const set = D.sets[u.id], [x, y] = D.pos[u.id], s = scalaA(y), verso = u.side === "allies" ? 1 : -1;
+    let f;
+    if (u.id === "player") f = u.is_alive ? frameCorrente() : set.frames[seq(set, "ko", "fermo")[0]];
+    else {
+      const a = D.anim[u.id];
+      if (!u.is_alive) f = set.frames[seq(set, "ko", "fermo")[0]];
+      else if (a && t >= a.t0 && t < a.fino) { const q = seq(set, a.tipo, "fermo"); f = set.frames[q[Math.floor((t - a.t0) * 6) % q.length]]; }
+      else f = set.frames[set.pose.fermo[0]];
+    }
+    ombra(x, y, s);
+    disegnaFigura(set, f, x, y, s * set.fattore, verso);
+    if (!u.is_alive) continue;
+    // barre sopra la testa; triangolo oro = turno, rosso = bersaglio
+    const top = y - ALT_RIF * s * 1.02 - 10, w = 40;
+    ctx.fillStyle = u.id === "player" ? COL.oro : "#05060d"; ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, 7);
+    ctx.fillStyle = "#b8342c"; ctx.fillRect(x - w / 2, top, w * Math.max(0, u.vita_cur) / u.vita_max, 2);
+    ctx.fillStyle = "#6a5acd"; ctx.fillRect(x - w / 2, top + 3, w * Math.max(0, u.cosmo_cur) / u.cosmo_max, 2);
+    const segno = (col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 5, top - 10); ctx.lineTo(x + 5, top - 10); ctx.lineTo(x, top - 4); ctx.fill(); };
+    if (u.id === cur && !D.fine) segno(COL.oroChiaro);
+    else if (u.id === D.bersaglio || (D.area && u.side === "enemies")) segno(COL.rosso);
+  }
+}
+function disegnaDifesaHUD() {
+  const b = D.bs;
+  box(150, 4, 166, 27);
+  testo(b.setting.slice(0, 30), 155, 8, COL.oroChiaro);
+  testo(`Ondata ${b.wave_number}/${b.total_waves} · round ${b.round_number}`, 155, 18, COL.dim);
 }
 
 // ---------- combattimenti (arena, scontro di prova, Prova Finale) ----------
@@ -1475,14 +1626,14 @@ function bottoniLotta() {
   if (L.tipo !== "trial") lista.push({ label: "Ritirati", fai: ritirati });
   return lista;
 }
-function disegnaPannelloLotta() {
+function disegnaPannelloComandi(st, tutti, aiuto) {
   const Y = USH;
   ctx.fillStyle = COL.navy; ctx.fillRect(0, Y, UW, UH - Y);
   ctx.fillStyle = COL.oro; ctx.fillRect(0, Y, UW, 1);
   LOTTA_BOT.length = 0;
-  const tutti = bottoniLotta(), PER = 8, pagine = Math.max(1, Math.ceil(tutti.length / PER));
-  L.pagina = Math.min(L.pagina, pagine - 1);
-  const vis = tutti.slice(L.pagina * PER, (L.pagina + 1) * PER);
+  const PER = 8, pagine = Math.max(1, Math.ceil(tutti.length / PER));
+  st.pagina = Math.min(st.pagina, pagine - 1);
+  const vis = tutti.slice(st.pagina * PER, (st.pagina + 1) * PER);
   const ux = S.mouse.x / U, uy = S.mouse.y / U;
   vis.forEach((b, i) => {
     const r = { x: 4 + Math.floor(i / 4) * 92, y: Y + 4 + (i % 4) * 13, w: 90, h: 12, fai: b.fai };
@@ -1492,19 +1643,26 @@ function disegnaPannelloLotta() {
     if (b.fai) LOTTA_BOT.push(r);
   });
   if (pagine > 1) {
-    const r = { x: 188, y: Y + 4, w: 12, h: 51, fai: () => { L.pagina = (L.pagina + 1) % pagine; } };
+    const r = { x: 188, y: Y + 4, w: 12, h: 51, fai: () => { st.pagina = (st.pagina + 1) % pagine; } };
     ctx.fillStyle = COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h); testo(">", r.x + 3, r.y + 22, COL.oroChiaro); LOTTA_BOT.push(r);
   }
-  if (L.occupato) testo("...", 8, Y + 22, COL.dim);
+  if (st.occupato) testo("...", 8, Y + 22, COL.dim);
   // cronaca: le ultime righe (clic = cronaca completa)
   box(204, Y + 2, 112, 54);
   const rl = [];
-  for (const m of L.log.slice(-6)) rl.push(...righe(m, 104));
+  for (const m of st.log.slice(-6)) rl.push(...righe(m, 104));
   const ult = rl.slice(-6);
   ult.forEach((r, i) => testo(r, 208, Y + 6 + i * 8, i === ult.length - 1 ? COL.testo : COL.dim));
-  LOTTA_BOT.push({ x: 204, y: Y + 2, w: 112, h: 54, fai: () => apriModale({ titolo: "CRONACA DELLO SCONTRO", testo: L.log.join("\n"),
-    bottoni: [{ label: "Chiudi", fai: chiudiModale }] }) });
-  if (!L.fine && !L.occupato && !L.bs.pending_opponent_technique) testo("Clic sulla sabbia per muoverti", 6, Y - 9, COL.dim);
+  LOTTA_BOT.push({ x: 204, y: Y + 2, w: 112, h: 54, fai: () => apriModale({ titolo: "CRONACA DELLO SCONTRO", testo: st.log.join("\n"),
+    bottoni: [{ label: "Chiudi", fai: chiudiModale }] }) || (MOD.attivo.pagina = 999) });
+  if (aiuto) testo(aiuto, 6, Y - 9, COL.dim);
+}
+function disegnaPannelloLotta() {
+  disegnaPannelloComandi(L, bottoniLotta(), !L.fine && !L.occupato && !L.bs.pending_opponent_technique ? "Clic sulla sabbia per muoverti" : "");
+}
+function disegnaPannelloDifesa() {
+  const mio = D.bs.units.player.is_alive && turnoDi(D.bs) === "player" && !D.fine && !D.occupato;
+  disegnaPannelloComandi(D, bottoniDifesa(), mio && !D.area ? "Clic su un nemico per sceglierlo come bersaglio" : "");
 }
 function lottaClick(ux, uy, mx, my) {
   if (my < SH) { if (!L.fine && !L.occupato) muoviLotta(mx, my); return; }
@@ -1817,5 +1975,5 @@ caricaTutto().then(async () => {
 
 // hook per i test automatici
 window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
-                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, TAV, apriTaverna, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
+                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, TAV, apriTaverna, get D() { return D; }, preparaDifesa, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();

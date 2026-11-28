@@ -424,27 +424,12 @@ def api_root(request: Request):
 
 # --------------------------- Frontend web ---------------------------
 
-# Servita dallo STESSO server dell'API (stessa origine): il JavaScript
-# della pagina chiama /characters, /armors, ecc. come indirizzi
-# relativi, senza bisogno di conoscere l'indirizzo lungo e mutevole
-# generato da Codespaces ad ogni riavvio.
-_FRONTEND_PATH = Path(__file__).resolve().parent.parent / "web" / "index.html"
-
-
-@app.get("/app", response_class=HTMLResponse)
+# La vecchia interfaccia a schede (web/index.html) è stata sostituita
+# dall'avventura grafica (/avventura/), che ora copre tutto il gioco:
+# chi apre ancora /app (vecchi segnalibri) finisce lì.
+@app.get("/app")
 def serve_frontend():
-    # Niente cache per questa pagina (diagnosticato in chat: un proxy
-    # intermedio - probabile l'inoltro delle porte di Codespaces -
-    # continuava a servire una versione vecchia anche dopo refresh
-    # forzato e riavvio del Codespace). Intestazioni esplicite per
-    # impedire a QUALSIASI livello (browser o proxy) di mettere in
-    # cache questa risposta.
-    headers = {
-        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-        "Pragma": "no-cache",
-        "Expires": "0",
-    }
-    return HTMLResponse(content=_FRONTEND_PATH.read_text(encoding="utf-8"), headers=headers)
+    return RedirectResponse("/avventura/")
 
 
 # --------------------------- Personaggi ---------------------------
@@ -1959,7 +1944,10 @@ def api_defense_start(knight_id: int, req: DefenseStartRequest, conn=Depends(get
     if req.mode == "selected":
         if len(req.ally_armor_names) != UNITS_PER_SIDE - 1:
             raise HTTPException(status_code=400, detail=f"Servono esattamente {UNITS_PER_SIDE - 1} alleati.")
-        candidates = {c["armor_name"] for c in get_defense_team_candidates(conn, knight, armor)}
+        # Tutti i candidati ammissibili, non solo i 12 mescolati mostrati:
+        # l'elenco mostrato cambia a ogni chiamata, e la verifica rifiutava
+        # alleati scelti in un elenco precedente.
+        candidates = {c["armor_name"] for c in get_defense_team_candidates(conn, knight, armor, limit_faction=None)}
         for name in req.ally_armor_names:
             if name not in candidates:
                 raise HTTPException(status_code=400, detail=f"{name} non è un alleato disponibile.")

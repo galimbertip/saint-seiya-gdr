@@ -71,7 +71,6 @@ echo
 echo "=============================================================="
 echo " Avventura:       $URL/avventura/"
 echo " Nuova partita:   $URL/avventura/?nuovo"
-echo " Gioco completo:  $URL/app"
 echo "=============================================================="
 echo " Il link cambia a ogni avvio. Ctrl+C per chiudere tutto."
 wait "$PID_SERVER" "$PID_TUNNEL"

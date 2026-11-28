@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.10.0
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.11.0
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -44,7 +44,13 @@ Collegamento al gioco vero: se l'avventura è aperta dal server del gioco (/avve
     PNG seduti ai tavoli), "Altre taverne" per i 13 regni. Conversazione a testo libero con il
     tono scelto (Neutro, Sorriso caloroso, ...); l'affinità sale o scende; con abbastanza
     fiducia un PNG può offrire un incarico (Accetta = parte la missione).
-  - ancora solo nella vecchia interfaccia (/app): Difesa a ondate (3 contro 3)
+  - Difesa a ondate (dalle Missioni): due alleati a caso o scelti, 3 contro 3 nell'arena, 4 ondate.
+    Al tuo turno (triangolo d'oro sulla testa) clic su un nemico = bersaglio (triangolo rosso),
+    oppure "Bersaglio: tutto campo"; poi tecnica, Difenditi o Carica. Alleati e nemici li muove
+    il server. La tua barra ha il bordo d'oro.
+  - Diario: "Scrivi le origini" modifica l'abbozzo in cima; in taverna l'Osservatore (con
+    abbastanza fama) segnala i PNG con affinità promettente
+  - la vecchia interfaccia a schede non c'è più: /app porta qui
   Aperta senza server, l'avventura funziona come prima (tutto locale).
 
 Creazione del personaggio (alla prima partita, o in qualsiasi momento con il tasto C):
@@ -84,3 +90,4 @@ Versioni:
   V.0.8.0  tecniche personalizzate (campi di testo nei riquadri), provenienza nella creazione
   V.0.9.0  missioni: Dodici Case, missioni a bivi, tornei, Prove degli Inferi
   V.0.10.0 taverne dei 13 regni e conversazioni con i PNG
+  V.0.11.0 Difesa a ondate, origini nel diario, Osservatore; tolta la vecchia interfaccia (/app)
