@@ -38,6 +38,7 @@ MIN_PIXEL_FIGURA = 60     # pixel nativi sotto cui una componente e' rumore
 PASSO_MIN = 2.6           # passo di griglia minimo accettato (pixel del foglio)
 ALTEZZA_TESTA = (15, 25)  # sommita' -> collo plausibile, in pixel nativi (figure ~110 px)
 ALTEZZA_TESTA_TIPICA = 20
+SCARTO_TESTA = 4          # pixel: sommita' piu' alta di cosi' rispetto alla tipica = braccio alzato
 POSE_BASE = ["idle", "cammina_1", "cammina_2", "cammina_3", "cammina_4", "pugno", "parata", "cosmo",
              "fronte_idle", "retro_idle", "colpito", "a_terra", "in_ginocchio", "raccogli", "usa",
              "parla", "vittoria"]
@@ -288,6 +289,10 @@ TESTA_DRITTA = re.compile(r"^(idle|cammina_\d+|cammina_extra|pugno|parata|cosmo|
                           r"|fronte_idle|fronte_cammina_\d+|retro_idle|retro_cammina_\d+)$")
 
 
+def vista_posa(posa):
+    return "fronte" if posa.startswith("fronte") else "retro" if posa.startswith("retro") else "lato"
+
+
 def collo(img, testa):
     """Punto piu' stretto sotto la testa calva e maschera della testa (righe sopra il collo).
     Profilo: per ogni riga dalla sommita', larghezza del tratto opaco che contiene la
@@ -424,14 +429,27 @@ def elabora(cart, out, pose_file=None, passo=None):
         alt = [fr["collo"][0][1] - fr["ancore"][1][1] for fr in frames if fr["collo"]]
         alt = [h for h in alt if ALTEZZA_TESTA[0] <= h <= ALTEZZA_TESTA[1]]
         h0 = int(np.median(alt)) if len(alt) >= 3 else ALTEZZA_TESTA_TIPICA
+        # altezza tipica della sommita' della testa sopra i piedi, per vista: se in un
+        # fotogramma la "sommita'" trovata e' molto PIU' ALTA, e' un pugno alzato (vittoria) e la
+        # testa non si sostituisce; piu' in basso va bene (in ginocchio, chinato, passo lungo).
+        # (lo scarto orizzontale invece non dice nulla: cambia con il passo e con le ali)
+        tipica = {}
+        for v in ("lato", "fronte", "retro"):
+            rif = [fr for fr in frames if vista_posa(fr["posa"]) == v and TESTA_DRITTA.match(fr["posa"])]
+            if rif:
+                tipica[v] = np.median([fr["ancore"][0][1] - fr["ancore"][1][1] for fr in rif])
         for fr in frames:
-            if TESTA_DRITTA.match(fr["posa"]) and h0:
-                c = fr["collo"]
-                if not c or abs(c[0][1] - fr["ancore"][1][1] - h0) > 2:   # assente o anomalo
-                    c = testa_da_altezza(fr["img"], fr["mat"], fr["ancore"][1], h0)
-                fr["collo"] = c
-            else:
+            if not TESTA_DRITTA.match(fr["posa"]):
                 fr["collo"] = None
+                continue
+            (px, py), (tx, ty) = fr["ancore"]
+            if (py - ty) - tipica.get(vista_posa(fr["posa"]), py - ty) > SCARTO_TESTA:
+                fr["collo"] = None
+                continue
+            c = fr["collo"]
+            if not c or abs(c[0][1] - ty - h0) > 2 or abs(c[0][0] - tx) > 4:   # assente o anomalo
+                c = testa_da_altezza(fr["img"], fr["mat"], fr["ancore"][1], h0)
+            fr["collo"] = c
         n_collo = sum(1 for fr in frames if fr["collo"])
         n_dritte = sum(1 for fr in frames if TESTA_DRITTA.match(fr["posa"]))
         print(f"  {chiave}: altezza testa {h0}, testa sostituibile in {n_collo}/{n_dritte} pose dritte")

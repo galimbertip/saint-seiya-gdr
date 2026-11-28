@@ -24,11 +24,11 @@ from pathlib import Path
 import random
 import json
 
-from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Request
 from fastapi.staticfiles import StaticFiles
 import shutil
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 from database.db_manager import (
@@ -413,7 +413,12 @@ def _get_knight_or_404(conn, knight_id: int) -> dict:
 # --------------------------- Salute del servizio ---------------------------
 
 @app.get("/")
-def api_root():
+def api_root(request: Request):
+    # Aperta dal browser (navigazione, Accept: text/html) la radice porta al gioco:
+    # l'avventura pixel art. Le chiamate del codice (fetch, Accept: */* o JSON) ricevono
+    # come prima lo stato del server con la versione.
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/avventura/")
     return {"status": "ok", "app": "Saint Seiya: Sacro Imperio", "version": APP_VERSION}
 
 

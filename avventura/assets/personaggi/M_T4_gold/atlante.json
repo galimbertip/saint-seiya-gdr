@@ -641,12 +641,7 @@
     62,
     0
    ],
-   "sorgente": "corpo_C_M_T4_gold.png",
-   "collo": [
-    42,
-    17
-   ],
-   "senza_testa": "C_08_vittoria_st.png"
+   "sorgente": "corpo_C_M_T4_gold.png"
   },
   {
    "file": "D_01_extra_d01.png",
