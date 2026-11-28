@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo)
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.4.0
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -10,8 +10,12 @@ Personaggi: assets/personaggi/<sesso>_<tenuta>, prodotti da strumenti/grafiche/c
 
 Avvio:   ./avvia_avventura.sh      poi apri l'indirizzo mostrato (porta 8001)
 
+Creazione del personaggio (alla prima partita, o in qualsiasi momento con il tasto C):
+  nome, sesso, acconciatura (23), colore dei capelli, pelle, volto (ritratto nello specchio);
+  armatura e posa servono solo per l'anteprima. INIZIA / CONFERMA salva l'aspetto con la partita.
+
 Comandi:
-  - Clic sul pavimento = Seiya cammina
+  - Clic sul pavimento = il personaggio cammina
   - Clic su un oggetto = azione di default (Guarda; sulle uscite: Vai)
   - Scegli un verbo (Guarda, Parla, Usa, Prendi, Apri...) e poi clicca l'oggetto
   - Tasto destro = annulla il verbo scelto
@@ -26,6 +30,13 @@ Da provare:
   - Percorso: villaggio > piazza > tempio > sala del Grande Sacerdote > Case d'Oro
 
 I progressi (scena, armatura, Cosmo, Stamina) si salvano nel browser. Per ricominciare: ?nuovo
-(I salvataggi della versione 320x240 non vengono letti: si riparte dalla piazza.)
+(I salvataggi della versione 320x240 non vengono letti: si riparte dalla piazza.
+ Una partita salvata senza aspetto apre prima la creazione, poi riprende da dov'era.)
 Camminando verso lo schermo o verso il fondo il personaggio si vede di fronte o di schiena.
 Font: Tiny5 (licenza SIL OFL, vedi assets/font).
+
+Versioni:
+  V.0.1.0  prototipo 320x240 con Seiya fisso
+  V.0.2.0  640x400, sfondi dagli originali Arena, personaggi dalla pipeline, viste fronte/retro
+  V.0.3.0  teste con capelli montate sui corpi
+  V.0.4.0  creazione del personaggio (aspetto salvato con la partita)

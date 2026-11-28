@@ -1,0 +1,310 @@
+{
+ "palette": [
+  {
+   "rgb": "#020300",
+   "materiale": "contorno"
+  },
+  {
+   "rgb": "#994f37",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#b86440",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#df8456",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#df8959",
+   "materiale": "pelle"
+  },
+  {
+   "rgb": "#060100",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#2e1312",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#49241a",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#5b3122",
+   "materiale": "capelli"
+  },
+  {
+   "rgb": "#fcfdfc",
+   "materiale": "occhi"
+  }
+ ],
+ "teste": [
+  {
+   "id": "TM_01",
+   "file": "TM_01.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 33,
+   "ancora": [
+    12,
+    32
+   ]
+  },
+  {
+   "id": "TM_02",
+   "file": "TM_02.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 32,
+   "ancora": [
+    12,
+    31
+   ]
+  },
+  {
+   "id": "TM_03",
+   "file": "TM_03.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 33,
+   "ancora": [
+    12,
+    32
+   ]
+  },
+  {
+   "id": "TM_04",
+   "file": "TM_04.png",
+   "sorgente": "teste_M_01.png",
+   "w": 28,
+   "h": 32,
+   "ancora": [
+    13,
+    31
+   ]
+  },
+  {
+   "id": "TM_05",
+   "file": "TM_05.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 32,
+   "ancora": [
+    11,
+    31
+   ]
+  },
+  {
+   "id": "TM_06",
+   "file": "TM_06.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 32,
+   "ancora": [
+    12,
+    31
+   ]
+  },
+  {
+   "id": "TM_07",
+   "file": "TM_07.png",
+   "sorgente": "teste_M_01.png",
+   "w": 28,
+   "h": 33,
+   "ancora": [
+    14,
+    32
+   ]
+  },
+  {
+   "id": "TM_08",
+   "file": "TM_08.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 32,
+   "ancora": [
+    11,
+    31
+   ]
+  },
+  {
+   "id": "TM_09",
+   "file": "TM_09.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 33,
+   "ancora": [
+    13,
+    32
+   ]
+  },
+  {
+   "id": "TM_10",
+   "file": "TM_10.png",
+   "sorgente": "teste_M_01.png",
+   "w": 26,
+   "h": 33,
+   "ancora": [
+    12,
+    32
+   ]
+  },
+  {
+   "id": "TM_11",
+   "file": "TM_11.png",
+   "sorgente": "teste_M_01.png",
+   "w": 27,
+   "h": 32,
+   "ancora": [
+    11,
+    31
+   ]
+  },
+  {
+   "id": "TM_12",
+   "file": "TM_12.png",
+   "sorgente": "teste_M_01.png",
+   "w": 28,
+   "h": 34,
+   "ancora": [
+    14,
+    33
+   ]
+  },
+  {
+   "id": "TF_01",
+   "file": "TF_01.png",
+   "sorgente": "teste_F_01.png",
+   "w": 26,
+   "h": 29,
+   "ancora": [
+    12,
+    28
+   ]
+  },
+  {
+   "id": "TF_02",
+   "file": "TF_02.png",
+   "sorgente": "teste_F_01.png",
+   "w": 32,
+   "h": 30,
+   "ancora": [
+    18,
+    29
+   ]
+  },
+  {
+   "id": "TF_03",
+   "file": "TF_03.png",
+   "sorgente": "teste_F_01.png",
+   "w": 30,
+   "h": 30,
+   "ancora": [
+    16,
+    29
+   ]
+  },
+  {
+   "id": "TF_04",
+   "file": "TF_04.png",
+   "sorgente": "teste_F_01.png",
+   "w": 29,
+   "h": 30,
+   "ancora": [
+    14,
+    29
+   ]
+  },
+  {
+   "id": "TF_05",
+   "file": "TF_05.png",
+   "sorgente": "teste_F_01.png",
+   "w": 26,
+   "h": 30,
+   "ancora": [
+    12,
+    29
+   ]
+  },
+  {
+   "id": "TF_06",
+   "file": "TF_06.png",
+   "sorgente": "teste_F_01.png",
+   "w": 26,
+   "h": 29,
+   "ancora": [
+    12,
+    28
+   ]
+  },
+  {
+   "id": "TF_07",
+   "file": "TF_07.png",
+   "sorgente": "teste_F_01.png",
+   "w": 27,
+   "h": 30,
+   "ancora": [
+    14,
+    29
+   ]
+  },
+  {
+   "id": "TF_08",
+   "file": "TF_08.png",
+   "sorgente": "teste_F_01.png",
+   "w": 27,
+   "h": 30,
+   "ancora": [
+    14,
+    29
+   ]
+  },
+  {
+   "id": "TF_09",
+   "file": "TF_09.png",
+   "sorgente": "teste_F_01.png",
+   "w": 28,
+   "h": 30,
+   "ancora": [
+    14,
+    29
+   ]
+  },
+  {
+   "id": "TF_10",
+   "file": "TF_10.png",
+   "sorgente": "teste_F_01.png",
+   "w": 27,
+   "h": 30,
+   "ancora": [
+    14,
+    29
+   ]
+  },
+  {
+   "id": "TF_11",
+   "file": "TF_11.png",
+   "sorgente": "teste_F_01.png",
+   "w": 26,
+   "h": 30,
+   "ancora": [
+    12,
+    29
+   ]
+  },
+  {
+   "id": "TF_12",
+   "file": "TF_12.png",
+   "sorgente": "teste_F_01.png",
+   "w": 31,
+   "h": 30,
+   "ancora": [
+    18,
+    29
+   ]
+  }
+ ]
+}

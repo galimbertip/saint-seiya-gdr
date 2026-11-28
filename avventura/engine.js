@@ -25,15 +25,22 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-// Costumi del protagonista: gruppo di sprite (assets/personaggi/<gruppo>) e tinte
+const VERSIONE = "V.0.4.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+// Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
-  civile: { gruppo: "M_T1_tunica", tinte: {} },
-  pegaso: { gruppo: "M_T2_bronze", tinte: { metallo: "#dfe8f6" } }
+  civile: { gruppo: { M: "M_T1_tunica", F: "F_T1_tunica" }, tinte: {} },
+  pegaso: { gruppo: { M: "M_T2_bronze", F: "F_T2_bronze" }, tinte: { metallo: "#dfe8f6" } }
 };
-// Aspetto del protagonista: acconciatura (assets/personaggi/capelli, strumenti/grafiche/capelli.py)
-// e tinta dei capelli (null = colore originale). Sarà scelto nella creazione del personaggio.
-const ASPETTO = { capelli: "M_corto_spinato", tintaCapelli: null };
+// Scelte della creazione del personaggio (null = colore originale del disegno)
+const COLORI_CAPELLI = [["castano", null], ["nero", "#2a2228"], ["mogano", "#6a3424"], ["biondo", "#d8b050"],
+                        ["rosso", "#b04828"], ["bianco", "#d8d8d8"]];
+const COLORI_PELLE = [["ambrata", null], ["chiara", "#f0c8a0"], ["olivastra", "#c89060"], ["scura", "#8a5a3a"],
+                      ["ebano", "#5a3a28"]];
+const TENUTE_ANTEPRIMA = [["T1_tunica", "Tunica"], ["T2_bronze", "Bronze"], ["T3_silver", "Silver"], ["T4_gold", "Gold"],
+                          ["T5_surplice_scale", "Surplice"], ["T6_god_robe", "God Robe"], ["T7_divina", "Divina"]];
+const POSE_ANTEPRIMA = [["fermo", "Ferma"], ["cammina", "Cammina"], ["attacco", "Pugno"], ["carica", "Cosmo"],
+                        ["fronte_cammina", "Di fronte"], ["retro_cammina", "Di schiena"]];
 const SALVA_CHIAVE = "ss_proto2";   // nuova chiave: le posizioni del vecchio 320x180 non valgono più
 
 // ---------- stato ----------
@@ -43,7 +50,9 @@ const S = {
   verbo: null, mouse: { x: 0, y: 0, dentro: false }, hover: null,
   camm: null, camminaT: 0, anim: null, timer: [],
   testo: null, coda: [], fade: { v: 0, dir: 0, cb: null }, banner: { s: "", t: 0 },
-  debug: false, caricato: false, occupato: false
+  debug: false, caricato: false, occupato: false,
+  modo: "carica",            // "carica" | "crea" (creazione personaggio) | "gioco"
+  nome: "", aspetto: null    // aspetto: {sesso, capelli, tintaCapelli, tintaPelle, ritratto}
 };
 
 // ---------- conversione dati scene ----------
@@ -127,44 +136,74 @@ function posePerNome(frames) {
 // vista della testa per un fotogramma: dal nome della posa
 const vistaTesta = posa => posa.startsWith("fronte") ? "fronte" : posa.startsWith("retro") ? "retro" : "lato";
 const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-// Teste con capelli per un costume: la pelle della testa prende le sfumature della pelle
-// del corpo (abbinate per luminosità), così collo e volto hanno lo stesso tono.
-async function caricaTeste(atCapelli, palCorpo, mappaCorpo) {
-  const stile = atCapelli.stili.find(s => s.id === ASPETTO.capelli);
-  if (!stile) throw new Error("acconciatura sconosciuta: " + ASPETTO.capelli);
+const json = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
+
+// Immagini grezze (caricate una volta); i personaggi ricolorati si ricostruiscono da qui
+const RAW = { gruppi: {}, capelli: null, ritratti: null };
+async function caricaGruppo(g) {
+  if (RAW.gruppi[g]) return RAW.gruppi[g];
+  const base = `assets/personaggi/${g}/`, at = await json(base + "atlante.json");
+  const imgs = await Promise.all(at.frames.map(async f => ({
+    img: await carica(base + f.file), st: f.senza_testa ? await carica(base + f.senza_testa) : null })));
+  return (RAW.gruppi[g] = { at, imgs });
+}
+async function caricaCapelliRitratti() {
+  const ac = await json("assets/personaggi/capelli/atlante.json"), imgC = {};
+  await Promise.all(ac.stili.flatMap(st => Object.values(st.viste)).map(v => carica("assets/personaggi/capelli/" + v.file).then(i => imgC[v.file] = i)));
+  RAW.capelli = { at: ac, imgs: imgC };
+  const ar = await json("assets/ritratti/atlante_teste.json"), imgR = {};
+  await Promise.all(ar.teste.map(t => carica("assets/ritratti/" + t.file).then(i => imgR[t.id] = i)));
+  RAW.ritratti = { at: ar, imgs: imgR };
+}
+const stiliCapelli = sesso => RAW.capelli.at.stili.filter(s => s.sesso === sesso);
+const ritrattiSesso = sesso => RAW.ritratti.at.teste.filter(t => t.id.startsWith("T" + sesso));
+// tinte dell'aspetto: pelle per corpo/testa/ritratto, capelli per testa/ritratto
+const tintePelle = a => a.tintaPelle ? { pelle: a.tintaPelle } : {};
+const tinteCapelli = a => a.tintaCapelli ? { capelli: a.tintaCapelli } : {};
+
+// Teste con capelli per un set: la pelle della testa prende le sfumature della pelle del
+// corpo (abbinate per luminosità), così collo e volto hanno lo stesso tono.
+function costruisciTeste(palCorpo, mappaCorpo, aspetto) {
+  const stile = RAW.capelli.at.stili.find(s => s.id === aspetto.capelli);
+  if (!stile) throw new Error("acconciatura sconosciuta: " + aspetto.capelli);
   const tono = c => mappaCorpo.get(c.join(",")) || c;
   const pc = palCorpo.filter(p => p.materiale === "pelle").map(p => tono(hexRgb(p.rgb))).sort((a, b) => lum(a) - lum(b));
-  const pt = atCapelli.palette.filter(p => p.materiale === "pelle").map(p => hexRgb(p.rgb)).sort((a, b) => lum(a) - lum(b));
-  const mappa = ASPETTO.tintaCapelli ? mappaTinte(atCapelli.palette, { capelli: ASPETTO.tintaCapelli }) : new Map();
+  const pt = RAW.capelli.at.palette.filter(p => p.materiale === "pelle").map(p => hexRgb(p.rgb)).sort((a, b) => lum(a) - lum(b));
+  const mappa = mappaTinte(RAW.capelli.at.palette, tinteCapelli(aspetto));
   if (pc.length) pt.forEach((c, i) => mappa.set(c.join(","), pc[Math.round(i * (pc.length - 1) / Math.max(1, pt.length - 1))]));
   const teste = {};
-  for (const [vista, v] of Object.entries(stile.viste)) {
-    const img = await carica("assets/personaggi/capelli/" + v.file);
-    teste[vista] = { img: ricolora(img, mappa), w: v.w, h: v.h, collo: v.collo };
-  }
+  for (const [vista, v] of Object.entries(stile.viste))
+    teste[vista] = { img: ricolora(RAW.capelli.imgs[v.file], mappa), w: v.w, h: v.h, collo: v.collo };
   return teste;
 }
-async function caricaCostume(nome, atCapelli) {
-  const cfg = COSTUMI[nome], base = `assets/personaggi/${cfg.gruppo}/`;
-  const at = await fetch(base + "atlante.json").then(r => r.json());
-  const mappa = mappaTinte(at.palette, cfg.tinte);
-  const frames = await Promise.all(at.frames.map(async f => ({
-    img: ricolora(await carica(base + f.file), mappa),
-    st: f.senza_testa ? ricolora(await carica(base + f.senza_testa), mappa) : null,
-    w: f.w, h: f.h, pivot: f.pivot, testa: f.testa, collo: f.collo || null, posa: f.posa
-  })));
+// Set di sprite pronto da disegnare: gruppo + tinte del costume + aspetto del personaggio
+function costruisciSet(g, tinteCostume, aspetto) {
+  const { at, imgs } = RAW.gruppi[g];
+  const mappa = mappaTinte(at.palette, { ...tinteCostume, ...tintePelle(aspetto) });
+  const frames = at.frames.map((f, i) => ({
+    img: ricolora(imgs[i].img, mappa), st: imgs[i].st ? ricolora(imgs[i].st, mappa) : null,
+    w: f.w, h: f.h, pivot: f.pivot, testa: f.testa, collo: f.collo || null, posa: f.posa }));
   const pose = posePerNome(frames);
-  if (!pose.fermo.length) throw new Error(`${cfg.gruppo}: manca la posa idle`);
-  const teste = await caricaTeste(atCapelli, at.palette, mappa);
-  IMG.sprite[nome] = { pose, frames, teste, fattore: ALT_RIF / frames[pose.fermo[0]].h };
+  if (!pose.fermo.length) throw new Error(`${g}: manca la posa idle`);
+  return { pose, frames, teste: costruisciTeste(at.palette, mappa, aspetto), fattore: ALT_RIF / frames[pose.fermo[0]].h };
+}
+function costruisciRitratto(aspetto) {
+  const t = RAW.ritratti.at.teste.find(x => x.id === aspetto.ritratto) || ritrattiSesso(aspetto.sesso)[0];
+  return ricolora(RAW.ritratti.imgs[t.id], mappaTinte(RAW.ritratti.at.palette, { ...tintePelle(aspetto), ...tinteCapelli(aspetto) }));
+}
+async function costruisciCostumi() {
+  for (const [nome, cfg] of Object.entries(COSTUMI)) {
+    const g = cfg.gruppo[S.aspetto.sesso];
+    await caricaGruppo(g);
+    IMG.sprite[nome] = costruisciSet(g, cfg.tinte, S.aspetto);
+  }
+  IMG.ritratto = costruisciRitratto(S.aspetto);
 }
 async function caricaTutto() {
   disegnaCaricamento("Caricamento…");
   try { await document.fonts.load(FONT); } catch (e) {}
-  const lavori = [];
+  const lavori = [caricaCapelliRitratti(), carica("assets/scene/sfondo_creazione_personaggio.png").then(i => IMG.creazione = i)];
   for (const sc of Object.values(MONDO)) lavori.push(carica("assets/scene/" + sc.img).then(i => IMG.scene[sc.id] = i));
-  const atCapelli = await fetch("assets/personaggi/capelli/atlante.json").then(r => r.json());
-  for (const nome of Object.keys(COSTUMI)) lavori.push(caricaCostume(nome, atCapelli));
   await Promise.all(lavori);
 }
 function ui() { ctx.setTransform(U, 0, 0, U, 0, 0); }
@@ -234,7 +273,7 @@ function dissolvenza(cb) {
 function salva() {
   try {
     localStorage.setItem(SALVA_CHIAVE, JSON.stringify({ scena: S.scena.id, px: S.px, py: S.py, costume: S.costume,
-      cosmo: S.cosmo, stamina: S.stamina, settimana: S.settimana, anno: S.anno }));
+      cosmo: S.cosmo, stamina: S.stamina, settimana: S.settimana, anno: S.anno, nome: S.nome, aspetto: S.aspetto }));
   } catch (e) {}
 }
 function leggi() {
@@ -246,7 +285,7 @@ function leggi() {
 
 // ---------- testo / dialoghi ----------
 function parla(s, chi) {
-  (Array.isArray(s) ? s : [s]).forEach(x => S.coda.push({ s: x, chi: chi || "SEIYA" }));
+  (Array.isArray(s) ? s : [s]).forEach(x => S.coda.push({ s: x, chi: chi || (S.nome || "Cavaliere").toUpperCase() }));
   if (!S.testo) prossimoTesto();
 }
 function prossimoTesto() {
@@ -357,6 +396,8 @@ cv.addEventListener("pointerdown", e => {
   e.preventDefault();
   if (!S.caricato) return;
   const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
+  if (S.modo === "crea") { if (e.button === 0) creaClick(p.x / U, p.y / U); return; }
+  if (S.modo !== "gioco") return;
   if (e.button === 2) { S.verbo = null; return; }
   if (S.fade.dir !== 0) return;
   if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
@@ -371,7 +412,11 @@ cv.addEventListener("pointerdown", e => {
     for (const b of PANNELLO.verbi) if (dentro(b, ux, uy)) { S.verbo = S.verbo === b.id ? null : b.id; return; }
   }
 });
-addEventListener("keydown", e => { if (e.key === "d" || e.key === "D") S.debug = !S.debug; });
+addEventListener("keydown", e => {
+  if (S.modo !== "gioco" || document.activeElement === inputNome) return;
+  if (e.key === "d" || e.key === "D") S.debug = !S.debug;
+  if (e.key === "c" || e.key === "C") apriCreazione();          // C = cambia aspetto
+});
 
 function adattaSchermo() {
   const iw = innerWidth, ih = innerHeight;
@@ -435,12 +480,10 @@ function disegnaScena() {
   const img = IMG.scene[S.scena.id], sy = S.scena.taglio * img.height / 768;
   ctx.drawImage(img, 0, sy, img.width, SH * img.width / W, 0, 0, W, SH);
 }
-function disegnaSprite() {
-  const set = IMG.sprite[S.costume], f = frameCorrente(), s = scalaA(S.py) * set.fattore;
+// disegna un fotogramma con i piedi in (x, y), scala s (già moltiplicata per set.fattore)
+function disegnaFigura(set, f, x, y, s, verso) {
   const dw = Math.round(f.w * s), dh = Math.round(f.h * s);
-  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath();
-  ctx.ellipse(Math.round(S.px), Math.round(S.py), ALT_RIF * 0.15 * s / set.fattore + 3, ALT_RIF * 0.035 * s / set.fattore + 1, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(Math.round(S.px), Math.round(S.py)); ctx.scale(S.verso, 1);
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(verso, 1);
   const x0 = -Math.round(f.pivot[0] * s), y0 = -dh;
   const t = f.collo && f.st && set.teste[vistaTesta(f.posa)];
   if (t) {
@@ -452,6 +495,15 @@ function disegnaSprite() {
     ctx.drawImage(f.img, x0, y0, dw, dh);
   }
   ctx.restore();
+}
+function ombra(x, y, sc) {
+  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath();
+  ctx.ellipse(Math.round(x), Math.round(y), ALT_RIF * 0.15 * sc + 3, ALT_RIF * 0.035 * sc + 1, 0, 0, 7); ctx.fill();
+}
+function disegnaSprite() {
+  const set = IMG.sprite[S.costume], sc = scalaA(S.py);
+  ombra(S.px, S.py, sc);
+  disegnaFigura(set, frameCorrente(), S.px, S.py, sc * set.fattore, S.verso);
 }
 function disegnaDebug() {
   ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 1; ctx.beginPath();
@@ -551,25 +603,194 @@ function disegna() {
   disegnaCursore();
 }
 
+// ---------- creazione del personaggio ----------
+// Schermo intero: sfondo della stanza (640x357), ritratto nello specchio a sinistra,
+// anteprima animata sul cerchio, pannello delle scelte a destra (spazio interfaccia).
+const CR = {
+  sesso: "M", stile: 0, capelli: 0, pelle: 0, ritratto: 0, tenuta: 0, posa: 0,
+  set: null, ritrattoImg: null, inAttesa: false, errore: "", t0: 0, bottoni: [], turno: 0
+};
+const SPECCHIO = { x: 56, y: 128, w: 64, h: 150 };      // cornice dello specchio nello sfondo (mondo)
+const PIEDI = { x: 330, y: 318 };                         // centro del cerchio, dove sta l'anteprima
+const NOME_MAX = 14;
+function aspettoDaScelte() {
+  const st = stiliCapelli(CR.sesso), rt = ritrattiSesso(CR.sesso);
+  return { sesso: CR.sesso, capelli: st[CR.stile % st.length].id,
+           tintaCapelli: COLORI_CAPELLI[CR.capelli][1], tintaPelle: COLORI_PELLE[CR.pelle][1],
+           ritratto: rt[CR.ritratto % rt.length].id };
+}
+// ricostruisce anteprima e ritratto; carica il gruppo dell'armatura se serve
+async function aggiornaAnteprima() {
+  const a = aspettoDaScelte(), g = CR.sesso + "_" + TENUTE_ANTEPRIMA[CR.tenuta][0];
+  const turno = ++CR.turno;
+  CR.inAttesa = true;
+  try {
+    await caricaGruppo(g);
+    if (turno !== CR.turno) return;          // nel frattempo è cambiata la scelta: vale l'ultima
+    CR.set = costruisciSet(g, {}, a);
+    CR.ritrattoImg = costruisciRitratto(a);
+    CR.errore = "";
+  } catch (e) { CR.errore = "Errore: " + e.message; console.error(e); }
+  finally { if (turno === CR.turno) CR.inAttesa = false; }
+}
+function apriCreazione() {
+  if (S.aspetto) {                                         // ripropone le scelte già fatte
+    const a = S.aspetto;
+    CR.sesso = a.sesso;
+    CR.stile = Math.max(0, stiliCapelli(a.sesso).findIndex(x => x.id === a.capelli));
+    CR.capelli = Math.max(0, COLORI_CAPELLI.findIndex(x => x[1] === a.tintaCapelli));
+    CR.pelle = Math.max(0, COLORI_PELLE.findIndex(x => x[1] === a.tintaPelle));
+    CR.ritratto = Math.max(0, ritrattiSesso(a.sesso).findIndex(x => x.id === a.ritratto));
+  }
+  S.modo = "crea"; CR.t0 = now();
+  aggiornaAnteprima();
+}
+const giro = (v, n, d) => (v + d + n) % n;
+const AZIONI_CR = {
+  sesso: d => { CR.sesso = CR.sesso === "M" ? "F" : "M"; CR.stile = 0; CR.ritratto = 0; },
+  stile: d => { CR.stile = giro(CR.stile, stiliCapelli(CR.sesso).length, d); },
+  ritratto: d => { CR.ritratto = giro(CR.ritratto, ritrattiSesso(CR.sesso).length, d); },
+  tenuta: d => { CR.tenuta = giro(CR.tenuta, TENUTE_ANTEPRIMA.length, d); },
+  posa: d => { CR.posa = giro(CR.posa, POSE_ANTEPRIMA.length, d); CR.t0 = now(); }
+};
+async function confermaCreazione() {
+  if (CR.inAttesa) return;
+  if (!S.nome.trim()) { CR.errore = "Scegli un nome."; focusNome(); return; }
+  S.nome = S.nome.trim();
+  S.aspetto = aspettoDaScelte();
+  CR.inAttesa = true;
+  try { await costruisciCostumi(); } catch (e) { CR.errore = "Errore: " + e.message; CR.inAttesa = false; return; }
+  CR.inAttesa = false;
+  inputNome.blur();
+  S.modo = "gioco";
+  if (!S.scena) {
+    const t = SCENE[PARTENZA.scena].taglio || 0;
+    entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]);
+    parla("La piazza del Grande Tempio. Qui comincia il mio addestramento.");
+  } else entraScena(S.scena.id, [S.px, S.py], true);
+}
+// nome: un campo di testo nascosto porta la tastiera anche su telefono
+const inputNome = document.createElement("input");
+Object.assign(inputNome, { type: "text", maxLength: NOME_MAX, autocomplete: "off", spellcheck: false });
+Object.assign(inputNome.style, { position: "fixed", left: "-200px", top: "0", opacity: "0", width: "10px" });
+document.body.appendChild(inputNome);
+inputNome.addEventListener("input", () => { S.nome = inputNome.value.replace(/[^\p{L}\p{N} '\-]/gu, "").slice(0, NOME_MAX); inputNome.value = S.nome; });
+inputNome.addEventListener("keydown", e => { if (e.key === "Enter") confermaCreazione(); });
+function focusNome() { inputNome.value = S.nome; inputNome.focus(); }
+
+function creaClick(ux, uy) {
+  for (const b of CR.bottoni) if (dentro(b, ux, uy)) { b.fai(); return; }
+  inputNome.blur();
+}
+// pannello: righe con etichetta e frecce, campioni di colore, pulsante
+function rigaScelta(y, etichetta, valore, chiave) {
+  testo(etichetta, 210, y + 2, COL.dim);
+  const xa = 246, xb = 306;
+  for (const [x, d, s] of [[xa, -1, "<"], [xb, 1, ">"]]) {
+    const b = { x, y, w: 9, h: 11, fai: () => { AZIONI_CR[chiave](d); aggiornaAnteprima(); } };
+    CR.bottoni.push(b);
+    const ov = S.mouse.dentro && dentro(b, S.mouse.x / U, S.mouse.y / U);
+    ctx.fillStyle = ov ? "#3a3016" : COL.navy2; ctx.fillRect(b.x, b.y, b.w, b.h);
+    testo(s, x + 2, y + 2, ov ? COL.oroChiaro : COL.testo);
+  }
+  const v = valore.length > 10 ? valore.slice(0, 10) : valore;
+  testo(v, Math.round(xa + 9 + (xb - xa - 9 - ctx.measureText(v).width) / 2), y + 2, COL.testo);
+}
+function rigaColori(y, etichetta, lista, sel, imposta, ripiego) {
+  testo(etichetta, 210, y + 2, COL.dim);
+  lista.forEach(([nome, c], i) => {
+    const b = { x: 246 + i * 11, y, w: 9, h: 9, fai: () => { imposta(i); aggiornaAnteprima(); } };
+    CR.bottoni.push(b);
+    ctx.fillStyle = i === sel ? COL.oroChiaro : "#05060d"; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
+    ctx.fillStyle = c || ripiego; ctx.fillRect(b.x, b.y, b.w, b.h);
+  });
+  testo(lista[sel][0], 246, y + 11, COL.dim);
+}
+function disegnaCreazione() {
+  const t = now();
+  mondo();
+  ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(IMG.creazione, 0, 0, W, IMG.creazione.height);
+  ctx.fillStyle = "rgba(5,6,13,.35)"; ctx.fillRect(0, 0, W, H);
+  // ritratto nello specchio
+  if (CR.ritrattoImg) {
+    const r = CR.ritrattoImg, s = 2;                       // ritratti larghi al massimo ~33 px
+    const x = SPECCHIO.x + Math.round((SPECCHIO.w - r.width * s) / 2), y = SPECCHIO.y + 18;
+    ctx.fillStyle = "rgba(20,14,30,.75)"; ctx.fillRect(x - 3, y - 3, r.width * s + 6, r.height * s + 6);
+    ctx.drawImage(r, x, y, r.width * s, r.height * s);
+  }
+  // anteprima animata
+  if (CR.set) {
+    const [nome] = POSE_ANTEPRIMA[CR.posa];
+    const L = nome === "fermo" ? CR.set.pose.fermo : (nome.endsWith("cammina") ? cicloCammina(CR.set, nome) : seq(CR.set, nome, "fermo"));
+    const f = CR.set.frames[L[Math.floor((t - CR.t0) * (nome.endsWith("cammina") ? 8 : 3)) % L.length]];
+    ombra(PIEDI.x, PIEDI.y, 1);
+    disegnaFigura(CR.set, f, PIEDI.x, PIEDI.y, CR.set.fattore, 1);
+  }
+  // pannello
+  ui(); ctx.font = FONT; ctx.textBaseline = "top";
+  CR.bottoni = [];
+  box(70, 4, 180, 15);
+  const tit = "CREAZIONE DEL CAVALIERE";
+  testo(tit, Math.round(160 - ctx.measureText(tit).width / 2), 8, COL.oroChiaro);
+  box(204, 24, 112, 172);
+  // nome
+  testo("Nome", 210, 30, COL.dim);
+  const bn = { x: 210, y: 39, w: 100, h: 12, fai: focusNome };
+  CR.bottoni.push(bn);
+  const attivo = document.activeElement === inputNome;
+  ctx.fillStyle = attivo ? "#231d3a" : COL.navy2; ctx.fillRect(bn.x, bn.y, bn.w, bn.h);
+  testo(S.nome + (attivo && Math.floor(t * 2) % 2 ? "_" : ""), 213, 41, S.nome ? COL.testo : COL.dim);
+  if (!S.nome && !attivo) testo("clicca e scrivi", 213, 41, COL.dim);
+  const st = stiliCapelli(CR.sesso), rt = ritrattiSesso(CR.sesso);
+  rigaScelta(56, "Sesso", CR.sesso === "M" ? "Uomo" : "Donna", "sesso");
+  rigaScelta(70, "Capelli", st[CR.stile % st.length].id.slice(2).replace(/_/g, " "), "stile");
+  rigaColori(84, "Colore", COLORI_CAPELLI, CR.capelli, i => CR.capelli = i, "#3a1c14");
+  rigaColori(104, "Pelle", COLORI_PELLE, CR.pelle, i => CR.pelle = i, "#c8774f");
+  rigaScelta(124, "Volto", `${CR.ritratto % rt.length + 1} di ${rt.length}`, "ritratto");
+  ctx.fillStyle = COL.oro; ctx.fillRect(210, 139, 100, 1);
+  testo("Anteprima", 210, 142, COL.dim);
+  rigaScelta(152, "Armatura", TENUTE_ANTEPRIMA[CR.tenuta][1], "tenuta");
+  rigaScelta(165, "Posa", POSE_ANTEPRIMA[CR.posa][1], "posa");
+  const bi = { x: 226, y: 180, w: 68, h: 13, fai: confermaCreazione };
+  CR.bottoni.push(bi);
+  const ov = S.mouse.dentro && dentro(bi, S.mouse.x / U, S.mouse.y / U);
+  box(bi.x, bi.y, bi.w, bi.h, ov ? "#3a3016" : COL.navy2);
+  const lab = S.scena ? "CONFERMA" : "INIZIA";
+  testo(lab, Math.round(bi.x + (bi.w - ctx.measureText(lab).width) / 2), bi.y + 3, COL.oroChiaro);
+  if (CR.errore) testo(CR.errore, 8, 186, COL.rosso);
+  else if (CR.inAttesa) testo("Preparo l'anteprima…", 8, 186, COL.dim);
+  testo(VERSIONE, 8, 4, COL.dim);
+  ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
+  disegnaCursore();
+}
+
 // ---------- avvio ----------
 let ultimo = 0;
 function ciclo(t) {
   const dt = Math.min(0.05, (t - ultimo) / 1000 || 0); ultimo = t;
-  aggiorna(dt); disegna(); requestAnimationFrame(ciclo);
+  if (S.modo === "crea") disegnaCreazione();
+  else { aggiorna(dt); disegna(); }
+  requestAnimationFrame(ciclo);
 }
-caricaTutto().then(() => {
+caricaTutto().then(async () => {
   const s = leggi();
-  if (s && MONDO[s.scena]) {
-    Object.assign(S, { costume: COSTUMI[s.costume] ? s.costume : "civile", cosmo: s.cosmo, stamina: s.stamina, settimana: s.settimana, anno: s.anno });
-    entraScena(s.scena, [s.px, s.py]);
+  if (s) Object.assign(S, { costume: COSTUMI[s.costume] ? s.costume : "civile", cosmo: s.cosmo, stamina: s.stamina,
+                            settimana: s.settimana, anno: s.anno, nome: s.nome || "", aspetto: s.aspetto || null });
+  const valido = S.aspetto && stiliCapelli(S.aspetto.sesso).some(x => x.id === S.aspetto.capelli);
+  if (valido) {
+    await costruisciCostumi();
+    S.modo = "gioco";
+    if (s && MONDO[s.scena]) entraScena(s.scena, [s.px, s.py]);
+    else { const t = SCENE[PARTENZA.scena].taglio || 0; entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]); }
   } else {
-    const t = SCENE[PARTENZA.scena].taglio || 0;
-    entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]);
-    parla("La piazza del Grande Tempio. Qui comincia il mio addestramento.");
+    // nessun personaggio: creazione; la partita salvata (se c'è) riprende dopo la conferma
+    if (s && MONDO[s.scena]) { S.scena = MONDO[s.scena]; S.px = s.px; S.py = s.py; }
+    apriCreazione();
   }
   S.caricato = true; requestAnimationFrame(ciclo);
 }).catch(e => { disegnaCaricamento("Errore di caricamento: " + e); console.error(e); });
 
 // hook per i test automatici
-window.__gioco = { S, MONDO, K, IMG, vaiScena, entraScena };
+window.__gioco = { S, MONDO, K, IMG, CR, RAW, vaiScena, entraScena, apriCreazione, confermaCreazione };
 })();
