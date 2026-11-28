@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.8.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.9.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -398,6 +398,10 @@ const EFFETTI = {
     inModale(async () => { await aggiornaPG(); S.pg.is_knight ? apriAllenamento() : soldato() ? await apriServizio() : await apriPercorso(); });
   },
   __meditazione__() { if (!S.pg) { parla("Non oso."); return; } apriMeditazione(); },
+  __missioni__() {
+    if (!S.pg) { parla("Nessuno risponde. Il trono è vuoto."); return; }
+    apriModale({ titolo: "MISSIONI", testo: "", bottoni: [] }); inModale(() => apriMissioni());
+  },
   __diario__() { if (!S.pg) { parla("Per ora non ho niente da scrivere."); return; } apriDiario(); },
   __gerarchia__() {
     if (!S.pg) { parla("Non mi permetterei mai di sedermi lì."); return; }
@@ -1039,6 +1043,102 @@ async function apriGerarchia(divinita) {
     bottoni: [{ label: "< Altre schiere", fai: () => apriGerarchia() }, chiudiB] });
 }
 
+// ---------- missioni (Sala del Grande Sacerdote) ----------
+const MISSIONI = [
+  ["dodici_case", "La Scalata delle Dodici Case", "Affronta in ordine i dodici Guardiani del Santuario: convincili a lasciarti passare, o sfidali a duello."],
+  ["colonne_sette_mari", "Le Colonne dei Sette Mari", "Infiltrati nel Regno di Poseidone. Le scelte portano a strade e finali diversi."],
+  ["gelo_di_valhalla", "Il Gelo di Valhalla", "Infiltrati ad Asgard, tra i Guerrieri Divini. Un frammento del Bracciale del Nibelungen ti metterà alla prova."],
+  ["galaxian_wars", "Le Guerre Galattiche", "Torneo a eliminazione diretta riservato ai Bronze Saint: tre round, perdi e sei fuori."],
+  ["torneo_stelle_libere", "Il Torneo delle Stelle Libere", "Torneo aperto a chiunque: quattro round a eliminazione diretta, avversari sempre più forti."],
+  ["prove_degli_inferi", "Le Prove degli Inferi", "Cinque prove fino alla Sala dei Tre Giudici. Ogni errore alza l'allerta; troppa allerta e uno Spettro ti intercetta."]
+];
+const continua = (label = "Continua") => ({ label, colore: COL.oroChiaro, fai: () => inModale(() => apriMissioni()) });
+function abbandonaB() {
+  return { label: "Abbandona", colore: COL.rosso, fai: () => apriModale({ titolo: "ABBANDONARE?",
+    testo: "Tornerai libero, ma senza nessuna ricompensa. (Uscire dal gioco invece congela la missione dov'è.)", bottoni: [
+      { label: "Sì, abbandona", colore: COL.rosso, fai: () => inModale(async () => { await api(`/characters/${S.pgId}/mission/abandon`, {}); await aggiornaPG(); await apriMissioni(); }) },
+      { label: "No, continua", fai: () => inModale(() => apriMissioni()) }] }) };
+}
+async function duelloMissione() {
+  const r = await api(`/characters/${S.pgId}/mission/duel/start`, {});
+  await iniziaLotta("missione", r.battle_state, r.intro);
+  chiudiModale();
+}
+async function apriMissioni() {
+  if (!S.pg.is_knight) { chiudiModale(); parla("Le missioni le affida il Grande Sacerdote ai Cavalieri. Non ancora a me."); return; }
+  const ms = await api(`/characters/${S.pgId}/mission`);
+  if (!ms.active) {
+    const bronzo = S.pg.armor && S.pg.armor.faction === "Bronze Saint";
+    apriModale({ titolo: "MISSIONI", testo: "Una voce dietro la maschera dorata: «Il Santuario ha bisogno di te. Scegli il tuo compito.»\n\n" +
+      MISSIONI.map(([id, nome, desc]) => `${nome}: ${desc}` + (id === "galaxian_wars" && !bronzo ? " (non per la tua armatura)" : "")).join("\n\n") +
+      "\n\nDifesa a Ondate: per ora solo nella vecchia interfaccia.",
+      bottoni: MISSIONI.filter(([id]) => id !== "galaxian_wars" || bronzo).map(([id, nome]) => ({ label: nome.replace(/^(La|Le|Il) /, ""), fai: () => inModale(async () => {
+        await api(`/characters/${S.pgId}/mission/start`, { mission_id: id }); await apriMissioni(); }) })).concat([chiudiB]) });
+    return;
+  }
+  if (ms.mission_id === "dodici_case") return casaMissione(ms.house);
+  if (ms.tournament) return torneoMissione(ms.tournament);
+  if (ms.inferi) return inferiMissione(ms.inferi);
+  return nodoMissione(ms.node);
+}
+function casaMissione(h, esito) {
+  const t = `Casa ${h.house_number} di ${h.total_houses}\n\n${h.arrival}\n\n` + (esito ? esito : h.persuade_prompt);
+  apriModale({ titolo: h.house_name.toUpperCase(), testo: t, bottoni: [
+    { label: esito ? "Riprova a convincerlo" : "Tenta di convincerlo", fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/mission/persuade`, {});
+      if (r.mission_completed) { await aggiornaPG(); fineMissione(r.text + "\n\nHai attraversato tutte le Dodici Case!"); return; }
+      if (r.success) apriModale({ titolo: h.house_name.toUpperCase(), testo: r.text, bottoni: [continua()] });
+      else casaMissione(h, r.text);
+    }) },
+    { label: "Sfidalo a duello", fai: () => inModale(duelloMissione) }, abbandonaB(), chiudiB] });
+}
+function nodoMissione(n) {
+  const titolo = "MISSIONE";
+  if (n.type === "choice")
+    apriModale({ titolo, testo: n.text, bottoni: n.options.map(o => ({ label: o.label, fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/mission/choose`, { option_index: o.index });
+      if (r.text) apriModale({ titolo, testo: r.text, bottoni: [continua()] }); else await apriMissioni();
+    }) })).concat([abbandonaB(), chiudiB]) });
+  else if (n.type === "skill_check")
+    apriModale({ titolo, testo: n.text, bottoni: [{ label: "Prova", colore: COL.oroChiaro, fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/mission/attempt`, {});
+      apriModale({ titolo: r.success ? "RIUSCITO" : "FALLITO", testo: r.text, bottoni: [continua()] });
+    }) }, abbandonaB(), chiudiB] });
+  else if (n.type === "duel")
+    apriModale({ titolo, testo: (n.intro ? n.intro + "\n\n" : "") + "Uno scontro ti attende. Non sai ancora chi affronterai.",
+      bottoni: [{ label: "Inizia lo scontro", colore: COL.oroChiaro, fai: () => inModale(duelloMissione) }, abbandonaB(), chiudiB] });
+  else apriModale({ titolo, testo: n.text || "", bottoni: [abbandonaB(), chiudiB] });
+}
+function torneoMissione(t) {
+  const b = t.bracket, righeT = [];
+  if (b) b.rounds.forEach((rd, i) => {
+    const num = i + 1, nome = num === b.total_rounds ? "Finale" : num === b.total_rounds - 1 ? "Semifinale" : `Round ${num}`;
+    if (num > t.round_number) { righeT.push(nome + ": se arrivi fin qui"); return; }
+    righeT.push(nome.toUpperCase());
+    rd.matches.forEach(([a, c]) => { const sa = b.slots[a], sc = b.slots[c];
+      righeT.push(`${a === b.player_slot || c === b.player_slot ? "> " : "  "}${sa.name}${sa.is_player ? " (tu)" : ""} - ${sc.name}${sc.is_player ? " (tu)" : ""}`); });
+  });
+  apriModale({ titolo: t.name.toUpperCase(), testo: `${t.round_label[0].toUpperCase() + t.round_label.slice(1)}, round ${t.round_number} di ${t.total_rounds}. Perdi e sei fuori.\n\n` + righeT.join("\n"),
+    bottoni: [{ label: "Scendi in campo", colore: COL.oroChiaro, fai: () => inModale(duelloMissione) }, abbandonaB(), chiudiB] });
+}
+function inferiMissione(f) {
+  const titolo = f.is_final_boss ? "LA SALA DEI TRE GIUDICI" : `INFERI - ${f.stage_name.toUpperCase()}`;
+  const stato = f.is_final_boss ? "" : `Prova ${f.stage_index} di ${f.total_stages} · allerta ${f.alert}/${f.ambush_threshold}\n\n`;
+  if (f.is_final_boss || f.is_ambush) {
+    apriModale({ titolo, testo: stato + f.stage_text + (f.is_ambush ? "\n\nSei stato scoperto! Uno Spettro ti intercetta." : ""),
+      bottoni: [{ label: f.is_final_boss ? "Affronta il Giudice" : "Affronta lo Spettro", colore: COL.oroChiaro, fai: () => inModale(duelloMissione) }, abbandonaB(), chiudiB] });
+    return;
+  }
+  apriModale({ titolo, testo: stato + f.stage_text + (f.puzzle ? "\n\n" + f.puzzle.question + "\n\n" + f.puzzle.options.map((o, i) => `${i + 1}. ${o}`).join("\n") : ""),
+    bottoni: (f.puzzle ? f.puzzle.options.map((o, i) => ({ label: `Risposta ${i + 1}`, fai: () => inModale(async () => {
+      const r = await api(`/characters/${S.pgId}/mission/attempt`, { answer_index: i });
+      apriModale({ titolo: r.success ? "PROVA SUPERATA" : "PROVA FALLITA", testo: r.text + (r.success ? "" : "\n\nL'allerta sale.") + (r.ambush_triggered ? "\n\nSei stato scoperto!" : ""), bottoni: [continua()] });
+    }) })) : []).concat([abbandonaB(), chiudiB]) });
+}
+function fineMissione(testoFine, eliminato) {
+  apriModale({ titolo: eliminato ? "ELIMINATO DAL TORNEO" : "MISSIONE COMPIUTA", testo: (testoFine || "") + `\n\nDracme: ${S.pg.denaro} · Cosmo massimo: ${S.pg.cosmo_max}`, bottoni: [chiudiB] });
+}
+
 // ---------- combattimenti (arena, scontro di prova, Prova Finale) ----------
 // Le regole restano sul server (POST .../arena/declare|react|move|retreat): qui lo scontro
 // si disegna nella scena dell'arena, proiettando la griglia 10x10 del server sulla sabbia.
@@ -1089,7 +1189,7 @@ function aspettoRivale(nome) {
 }
 async function preparaRivale(avv, tipo) {
   // compagni d'addestramento (scontro di prova, Prova Finale): ancora senza armatura, in tunica
-  const tunica = tipo !== "arena", a = aspettoRivale(avv.name);
+  const tunica = tipo === "spar" || tipo === "trial", a = aspettoRivale(avv.name);
   const t = tunica ? "T1_tunica" : tenutaDaArmatura(avv), c = tunica ? null : tintaDaArmatura(avv, t), g = a.sesso + "_" + t;
   await caricaGruppo(g);
   return costruisciSet(g, c ? { metallo: c } : {}, a);
@@ -1100,7 +1200,7 @@ async function tecnichePG() {
   return (S.pg.techniques || []).concat(extra);
 }
 // avvia uno scontro: tipo = "arena" | "spar" | "trial"
-async function iniziaLotta(tipo, bs) {
+async function iniziaLotta(tipo, bs, intro) {
   const rivale = await preparaRivale(bs.opponent, tipo);
   const tecniche = await tecnichePG();
   const ritorno = { scena: S.scena.id, px: S.px, py: S.py, costume: S.costume };
@@ -1114,8 +1214,9 @@ async function iniziaLotta(tipo, bs) {
   if (S.pg.is_knight) S.costume = "armatura";
   const o = bs.opponent;
   L.log.push(`Si fa avanti ${o.name} (${o.divinity}, ${o.faction}, livello armatura ${o.armor_level}).`);
+  if (intro) L.log.push(intro);
   if (tipo === "trial") L.log.push("È la Prova Finale: non puoi ritirarti.");
-  S.banner = { s: tipo === "trial" ? "PROVA FINALE" : tipo === "spar" ? "SCONTRO DI PROVA" : "ARENA", t: 2.4 };
+  S.banner = { s: { trial: "PROVA FINALE", spar: "SCONTRO DI PROVA", missione: "MISSIONE" }[tipo] || "ARENA", t: 2.4 };
   S.modo = "lotta";
 }
 const animaRivale = (tipo, dur) => { L.oanim = { tipo, fino: now() + dur, t0: now() }; };
@@ -1194,6 +1295,13 @@ function esciLotta(frase) {
 function concludiLotta() {
   const f = L.fine, tipo = L.tipo;
   esciLotta();
+  if (tipo === "missione") {
+    if (f.mission_completed) { inModale(async () => { await aggiornaPG(); fineMissione(f.mission_ending_text, f.tournament_champion === false); });
+      apriModale({ titolo: "MISSIONE", testo: "", bottoni: [] }); return; }
+    apriModale({ titolo: f.won ? "SCONTRO VINTO" : "SCONTRO PERSO", testo: f.won ? "Hai vinto lo scontro. La missione prosegue." : "Sei stato sconfitto: puoi ritentare, o abbandonare la missione.",
+      bottoni: [continua(), chiudiB] });
+    return;
+  }
   if (tipo === "arena") { parla(f.won ? "Vittoria! Al Santuario parleranno di questo scontro." : "Sconfitto... la prossima volta andrà meglio."); return; }
   if (tipo === "spar") {
     apriModale({ titolo: f.won ? "SCONTRO VINTO" : "SCONTRO PERSO",
@@ -1642,5 +1750,5 @@ caricaTutto().then(async () => {
 
 // hook per i test automatici
 window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
-                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
+                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();

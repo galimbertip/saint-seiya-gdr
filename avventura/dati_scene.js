@@ -96,7 +96,7 @@ const SCENE = {
         guarda:"Da qui si sale verso le dodici Case d'Oro." },
       { id:"trono", nome:"Trono", r:[590,310,210,290], approach:[700,634],
         guarda:"Il trono del Grande Sacerdote, inciso con i dodici segni dello zodiaco.",
-        parla:"Nessuno risponde. Il trono è vuoto.",
+        parla:"__missioni__",
         usa:"__gerarchia__" },
       { id:"cupola", nome:"Cupola stellata", r:[300,0,780,300],
         guarda:"Le costellazioni brillano sulla cupola, come se il cielo fosse entrato nella sala." },
