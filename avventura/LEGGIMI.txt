@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.7.0
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.8.0
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -32,7 +32,11 @@ Collegamento al gioco vero: se l'avventura è aperta dal server del gioco (/avve
     una sequenza di colori; riprodurla dà Volontà. Una volta ogni tanto (tempo di gioco).
   - Diario (scrivania della camera, o pulsante nella scheda) e Cronaca del mondo
   - Gerarchia degli dei e dei cavalieri: "usa" il trono del Grande Sacerdote
-  - ancora solo nella vecchia interfaccia (/app): missioni, taverna, tecniche personalizzate
+  - Tecniche personalizzate: pulsante "Tecniche" nella scheda (tasto S). Nome, lancio, effetto
+    (campi di testo), elemento tra quelli ammessi, difensiva sì/no; la potenza la decide il livello.
+  - Creazione: per un nuovo personaggio la riga "Origine" (paese) sostituisce "Posa"; dà
+    l'affinità elementale (tecniche personalizzate, combattimento)
+  - ancora solo nella vecchia interfaccia (/app): missioni, taverna
   Aperta senza server, l'avventura funziona come prima (tutto locale).
 
 Creazione del personaggio (alla prima partita, o in qualsiasi momento con il tasto C):
@@ -69,3 +73,4 @@ Versioni:
   V.0.6.0  combattimenti nell'avventura: scontro di prova, Prova Finale (con le scelte dopo il
            fallimento) e arena; tolti i rimandi al gioco completo
   V.0.7.0  servizio del soldato, meditazione, diario, cronaca del mondo, gerarchia
+  V.0.8.0  tecniche personalizzate (campi di testo nei riquadri), provenienza nella creazione

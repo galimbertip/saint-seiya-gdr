@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.7.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.8.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -467,7 +467,7 @@ cv.addEventListener("pointerdown", e => {
 });
 addEventListener("keydown", e => {
   if (S.modo === "lotta") { if (e.key === "Escape" && MOD.attivo) chiudiModale(); return; }
-  if (S.modo !== "gioco" || document.activeElement === inputNome) return;
+  if (S.modo !== "gioco" || document.activeElement === inputNome || document.activeElement === inputCampo) return;
   if (e.key === "d" || e.key === "D") S.debug = !S.debug;
   if (e.key === "Escape" && MOD.attivo) { chiudiModale(); return; }
   if (MOD.attivo) return;
@@ -705,7 +705,7 @@ async function aggiornaPG() { applicaPG(await api(`/characters/${S.pgId}`)); }
 // Riquadro modale nello spazio interfaccia: titolo, testo a pagine, pulsanti.
 const MOD = { attivo: null, bottoni: [] };
 function apriModale(m) { MOD.attivo = { pagina: 0, attesa: false, errore: "", ...m }; }
-function chiudiModale() { MOD.attivo = null; }
+function chiudiModale() { MOD.attivo = null; if (CAMPO.attivo) rilasciaCampo(); }
 // esegue una chiamata mostrando l'attesa; gli errori finiscono nella finestra
 async function inModale(fn) {
   const m = MOD.attivo; if (!m || m.attesa) return;
@@ -774,6 +774,7 @@ function apriScheda() {
   apriModale({ titolo: "SCHEDA DEL CAVALIERE", testo: t, bottoni: [
     { label: "Aggiorna", fai: () => inModale(async () => { await aggiornaPG(); apriScheda(); }) },
     { label: "Diario", fai: () => apriDiario() },
+    { label: "Tecniche", fai: () => inModale(() => apriTecniche()) },
     { label: "Chiudi", fai: chiudiModale }] });
 }
 
@@ -848,6 +849,75 @@ function apriAllenamento(log) {
     mostra(r.log.map(e => (e.day ? `${e.day} ${e.focus}: ` : "") + e.message));
   });
   mostra(log);
+}
+
+// ---------- campi di testo nei riquadri ----------
+// Un input nascosto porta la tastiera (anche su telefono); il campo si disegna sul canvas.
+const CAMPO = { attivo: null };
+const inputCampo = document.createElement("input");
+Object.assign(inputCampo, { type: "text", autocomplete: "off", spellcheck: false });
+Object.assign(inputCampo.style, { position: "fixed", left: "-200px", top: "0", opacity: "0", width: "10px" });
+document.body.appendChild(inputCampo);
+inputCampo.addEventListener("input", () => {
+  const c = CAMPO.attivo; if (!c) return;
+  c.valore = inputCampo.value.slice(0, c.max); inputCampo.value = c.valore;
+});
+inputCampo.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); const m = MOD.attivo; if (m && m.campi) attivaCampo(m.campi[(m.campi.indexOf(CAMPO.attivo) + 1) % m.campi.length]); }
+  if (e.key === "Escape") { inputCampo.blur(); CAMPO.attivo = null; }
+});
+function attivaCampo(c) { CAMPO.attivo = c; inputCampo.maxLength = c.max; inputCampo.value = c.valore; inputCampo.focus(); }
+function rilasciaCampo() { CAMPO.attivo = null; inputCampo.blur(); }
+// disegna i campi di MOD.attivo.campi a partire da y; ogni campo: {etichetta, valore, max}
+function disegnaCampi(y0) {
+  const m = MOD.attivo;
+  m.campi.forEach((c, i) => {
+    const y = y0 + i * 22, att = CAMPO.attivo === c;
+    testo(c.etichetta, 18, y, COL.dim);
+    const r = { x: 18, y: y + 9, w: 284, h: 11, fai: () => attivaCampo(c) };
+    ctx.fillStyle = att ? "#22264a" : COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = att ? COL.oro : "#3a3f6a"; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
+    let v = c.valore;
+    while (v && ctx.measureText(v).width > r.w - 10) v = v.slice(1);
+    testo(v || (att ? "" : c.suggerimento || ""), r.x + 3, r.y + 2, v ? COL.testo : "#4a4868");
+    if (att && Math.floor(now() * 2) % 2 === 0) { ctx.fillStyle = COL.oroChiaro; ctx.fillRect(r.x + 4 + ctx.measureText(v).width, r.y + 2, 1, 7); }
+    MOD.bottoni.push(r);
+  });
+}
+
+// ---------- tecniche personalizzate (dalla scheda) ----------
+async function apriTecniche(esito) {
+  const t = await api(`/characters/${S.pgId}/custom-techniques`);
+  const elenco = t.techniques.map(x => `- ${x.name} (${x.tech_type}, potenza ${x.power})` + (x.launch_desc ? `\n  ${x.launch_desc}` : "") + (x.effect_desc ? `\n  ${x.effect_desc}` : ""));
+  const liberi = t.slots_total - t.slots_used;
+  const testoT = (esito ? esito + "\n\n" : "") + `Slot: ${t.slots_used} usati su ${t.slots_total}. Altri slot si sbloccano salendo di livello.\n\n` +
+    (elenco.length ? elenco.join("\n") : "Nessuna tecnica tua, per ora.") +
+    (liberi > 0 && !t.allowed_elements.length ? "\n\nHai uno slot libero, ma nessun elemento a cui legarla: le tue tecniche d'armatura non ne hanno e non hai una provenienza." : "");
+  apriModale({ titolo: "LE MIE TECNICHE", testo: testoT, bottoni: [
+    ...(liberi > 0 && t.allowed_elements.length ? [{ label: "Crea una tecnica", colore: COL.oroChiaro, fai: () => nuovaTecnica(t.allowed_elements) }] : []),
+    { label: "< Scheda", fai: () => apriScheda() }, { label: "Chiudi", fai: () => chiudiModale() }] });
+}
+function nuovaTecnica(elementi) {
+  const campi = [{ etichetta: "Nome della tecnica", valore: "", max: 40, suggerimento: "clic qui e scrivi" },
+                 { etichetta: "Come la lanci (facoltativo)", valore: "", max: 140 },
+                 { etichetta: "Cosa fa (facoltativo)", valore: "", max: 140 }];
+  const f = { elemento: elementi[0], difensiva: false };
+  const bottoni = () => [
+    ...elementi.map(e => ({ label: e, colore: f.elemento === e ? COL.oroChiaro : COL.dim, fai: () => { f.elemento = e; MOD.attivo.bottoni = bottoni(); } })),
+    { label: f.difensiva ? "Difensiva: sì" : "Difensiva: no", colore: f.difensiva ? COL.ciano : COL.dim, fai: () => { f.difensiva = !f.difensiva; MOD.attivo.bottoni = bottoni(); } },
+    { label: "Crea", colore: COL.verde, fai: () => {
+        if (!campi[0].valore.trim()) { MOD.attivo.errore = "Serve un nome."; return; }
+        rilasciaCampo();
+        inModale(async () => {
+          const r = await api(`/characters/${S.pgId}/custom-techniques`, { name: campi[0].valore.trim(), tech_type: f.elemento,
+            is_defensive: f.difensiva, launch_desc: campi[1].valore.trim(), effect_desc: campi[2].valore.trim() });
+          await aggiornaPG(); await apriTecniche(`Hai creato ${campi[0].valore.trim()} (potenza ${r.power}).`);
+        });
+      } },
+    { label: "Annulla", fai: () => { rilasciaCampo(); inModale(() => apriTecniche()); } }];
+  apriModale({ titolo: "NUOVA TECNICA", testo: "La potenza la decide il tuo livello. Scegli l'elemento qui sotto.", campi, bottoni: bottoni(),
+    disegna: () => disegnaCampi(44) });
+  attivaCampo(campi[0]);
 }
 
 // ---------- vita al Santuario: servizio, meditazione, diario, cronaca, gerarchia ----------
@@ -1293,7 +1363,8 @@ const CR = {
   sesso: "M", stile: 0, capelli: 0, pelle: 0, ritratto: 0, tenuta: 0, posa: 0,
   set: null, ritrattoImg: null, inAttesa: false, errore: "", t0: 0, bottoni: [], turno: 0,
   // con il server: personaggi esistenti (sel = -1: nuovo) e armature sceglibili al livello 1
-  lista: [], sel: -1, armature: [], arma: 0, dettaglio: null, erroreServer: ""
+  lista: [], sel: -1, armature: [], arma: 0, dettaglio: null, erroreServer: "",
+  origini: [], origine: 0,       // provenienza (paese): dà l'affinità elementale
 };
 // armatura mostrata in anteprima: quella del personaggio scelto, o il destino scelto per il nuovo
 function armaturaCreazione() {
@@ -1338,6 +1409,11 @@ async function caricaListeCreazione() {
   try {
     CR.lista = await api("/characters");                 // una chiamata alla volta: il server usa SQLite
     CR.armature = await api("/armors?player_level=1");
+    if (!CR.origini.length) {
+      const geo = await api("/geo-origins");
+      for (const regioni of Object.values(geo)) for (const r of Object.values(regioni)) for (const p of r.countries) CR.origini.push({ paese: p, elemento: r.element });
+      CR.origine = Math.max(0, CR.origini.findIndex(o => o.paese === "Grecia"));
+    }
     CR.erroreServer = "";
   } catch (e) { CR.erroreServer = "Server: " + e.message; CR.lista = []; CR.armature = []; }
   CR.sel = S.pgId ? CR.lista.findIndex(c => c.id === S.pgId) : -1;
@@ -1375,7 +1451,8 @@ const AZIONI_CR = {
   stile: d => { CR.stile = giro(CR.stile, stiliCapelli(CR.sesso).length, d); },
   ritratto: d => { CR.ritratto = giro(CR.ritratto, ritrattiSesso(CR.sesso).length, d); },
   tenuta: d => { CR.tenuta = giro(CR.tenuta, TENUTE_ANTEPRIMA.length, d); },
-  posa: d => { CR.posa = giro(CR.posa, POSE_ANTEPRIMA.length, d); CR.t0 = now(); }
+  posa: d => { CR.posa = giro(CR.posa, POSE_ANTEPRIMA.length, d); CR.t0 = now(); },
+  origine: d => { if (CR.origini.length) CR.origine = giro(CR.origine, CR.origini.length, d); }
 };
 async function confermaCreazione() {
   if (CR.inAttesa) return;
@@ -1389,7 +1466,8 @@ async function confermaCreazione() {
       if (CR.sel < 0) {                       // nuovo personaggio nel gioco vero
         if (!CR.armature.length) { await caricaListeCreazione(); if (!CR.armature.length) throw new Error("nessuna armatura disponibile dal server"); }
         applicaPG(await api("/characters", { raw_name: S.nome, armor_name: CR.armature[CR.arma].name, gender: CR.sesso,
-          skin_tone: COLORI_PELLE[CR.pelle][0], hair_color: COLORI_CAPELLI[CR.capelli][0] }));
+          skin_tone: COLORI_PELLE[CR.pelle][0], hair_color: COLORI_CAPELLI[CR.capelli][0],
+          origin: CR.origini.length ? CR.origini[CR.origine].paese : "" }));
       } else {
         S.pgId = CR.lista[CR.sel].id; await aggiornaPG();
       }
@@ -1506,7 +1584,9 @@ function disegnaCreazione() {
     testo("Anteprima", 210, 142, COL.dim);
     rigaScelta(152, "Armatura", TENUTE_ANTEPRIMA[CR.tenuta][1], "tenuta");
   }
-  rigaScelta(165, "Posa", POSE_ANTEPRIMA[CR.posa][1], "posa");
+  // nuovo personaggio con il server: la provenienza al posto della posa (che serve solo all'anteprima)
+  if (API.online && CR.sel < 0 && CR.origini.length) rigaScelta(165, "Origine", CR.origini[CR.origine].paese, "origine");
+  else rigaScelta(165, "Posa", POSE_ANTEPRIMA[CR.posa][1], "posa");
   const bi = { x: 226, y: 180, w: 68, h: 13, fai: confermaCreazione };
   CR.bottoni.push(bi);
   const ov = S.mouse.dentro && dentro(bi, S.mouse.x / U, S.mouse.y / U);
@@ -1515,7 +1595,10 @@ function disegnaCreazione() {
   testo(lab, Math.round(bi.x + (bi.w - ctx.measureText(lab).width) / 2), bi.y + 3, COL.oroChiaro);
   const err = CR.errore || CR.erroreServer;
   if (err) righe(err, 190).slice(0, 2).reverse().forEach((r, i) => testo(r, 8, 186 - i * 8, COL.rosso));
-  else if (API.online && arm && CR.sel < 0) testo(arm.faction.slice(0, 44), 8, 186, COL.dim);
+  else if (API.online && arm && CR.sel < 0) {
+    testo(arm.faction.slice(0, 44), 8, 178, COL.dim);
+    if (CR.origini.length) testo(`Provenienza: ${CR.origini[CR.origine].paese} (affinità: ${CR.origini[CR.origine].elemento})`, 8, 186, COL.dim);
+  }
   else if (CR.inAttesa) testo("Preparo l'anteprima…", 8, 186, COL.dim);
   testo(VERSIONE, 8, 4, COL.dim);
   ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
@@ -1559,5 +1642,5 @@ caricaTutto().then(async () => {
 
 // hook per i test automatici
 window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
-                   get L() { return L; }, MED, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
+                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();
