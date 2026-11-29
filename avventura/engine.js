@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.11.2";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.11.3";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -1589,8 +1589,10 @@ function disegnaCombattenti() {
   }
 }
 function disegnaRivaleHUD() {
-  const o = L.bs.opponent;
-  box(196, 4, 120, 38);
+  const o = L.bs.opponent, bout = L.bs.bout;
+  box(196, 4, 120, bout ? 49 : 38);
+  // scontro di prova / Prova Finale: conta i colpi a segno, non la Vita
+  if (bout) testo(`Colpi a segno: tu ${bout.hits_player} - ${bout.hits_opponent} (a ${bout.limit})`, 201, 40, COL.oroChiaro);
   testo(o.name.length > 22 ? o.name.slice(0, 21) + "…" : o.name, 201, 7, COL.oroChiaro);
   testo("VITA", 201, 18, COL.rosso); barra(234, 18, 76, 7, Math.max(0, o.vita_cur) / o.vita_max, "#b8342c", "#f08a6a");
   testo("COSMO", 201, 29, COL.ciano); barra(234, 29, 76, 7, Math.max(0, o.cosmo_cur) / o.cosmo_max, "#6a5acd", "#b9b4f2");
