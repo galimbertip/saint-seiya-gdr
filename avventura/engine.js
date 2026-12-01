@@ -25,7 +25,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.11.3";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.12.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
@@ -79,12 +79,14 @@ const S = {
 };
 
 // ---------- conversione dati scene ----------
+// le scene dei 12 regni (dati_regni.js, generato da strumenti/grafiche/regni.py) si aggiungono al Santuario
+if (typeof SCENE_REGNI !== "undefined") Object.assign(SCENE, SCENE_REGNI);
 const MONDO = {};
 for (const [id, d] of Object.entries(SCENE)) {
   const t = d.taglio || 0;
   const conv = p => [p[0] * K, (p[1] - t) * K];
   MONDO[id] = {
-    id, nome: d.nome, img: d.img, taglio: t,
+    id, nome: d.nome, img: d.img, taglio: t, regno: d.regno || null, tipo: d.tipo || null,
     walk: d.walk.map(conv),
     scala: [(d.scala[0] - t) * K, d.scala[1], (d.scala[2] - t) * K, d.scala[3]],
     hotspot: d.hotspot.map(h => ({
@@ -226,7 +228,8 @@ async function caricaTutto() {
   disegnaCaricamento("Caricamento…");
   try { await document.fonts.load(FONT); } catch (e) {}
   const lavori = [caricaCapelliRitratti(), carica("assets/scene/sfondo_creazione_personaggio.png").then(i => IMG.creazione = i)];
-  for (const sc of Object.values(MONDO)) lavori.push(carica("assets/scene/" + sc.img).then(i => IMG.scene[sc.id] = i));
+  // all'avvio solo il Santuario: le scene dei regni si caricano quando ci si entra (caricaScena)
+  for (const sc of Object.values(MONDO)) if (!sc.regno) lavori.push(carica("assets/scene/" + sc.img).then(i => IMG.scene[sc.id] = i));
   await Promise.all(lavori);
 }
 function ui() { ctx.setTransform(U, 0, 0, U, 0, 0); }
@@ -264,6 +267,8 @@ function scalaA(y) {
   return sf + t * (sn - sf);
 }
 function hotspotA(x, y) {
+  const c = typeof comparsaA === "function" && comparsaA(x, y);
+  if (c) return c;
   const L = S.scena.hotspot;
   for (let i = L.length - 1; i >= 0; i--) {
     const h = L[i], [rx, ry, rw, rh] = h.rl;
@@ -276,8 +281,25 @@ function hotspotA(x, y) {
 }
 
 // ---------- scene ----------
+// il regno del personaggio: quello della divinità della sua armatura (null = Santuario di Atena)
+function regnoPG() {
+  const d = S.pg && S.pg.armor && S.pg.armor.divinity;
+  if (typeof REGNI === "undefined" || !d) return null;
+  return Object.keys(REGNI).find(k => REGNI[k].divinita === d) || null;
+}
+// il punto d'arrivo in fondo all'area camminabile di una scena (coordinate del mondo)
+function arrivoScena(id) {
+  const w = MONDO[id].walk, y = Math.max(...w.map(p => p[1])), xs = w.filter(p => p[1] === y).map(p => p[0]);
+  return [xs.reduce((a, b) => a + b, 0) / xs.length, y - 8];
+}
+// la scena di "casa": il villaggio del proprio regno, o la piazza del Grande Tempio
+function scenaCasa() { const r = regnoPG(); return r ? r + "_approdo" : PARTENZA.scena; }
+// l'arena dove si combatte: quella del regno in cui ci si trova, o del proprio, o del Santuario
+function scenaArena() { const r = S.scena && S.scena.regno || regnoPG(); return r ? r + "_arena" : "arena"; }
 function entraScena(id, pos, senzaBanner) {
+  if (MONDO[id].regno) caricaScena(id);
   S.scena = MONDO[id];
+  COMP.lista = []; COMP.scena = id; popolaScena();
   S.px = pos[0]; S.py = pos[1]; S.camm = null; S.hover = null; S.vista = "lato";
   [S.px, S.py] = vicino(S.px, S.py, S.scena.walk);
   if (!senzaBanner) S.banner = { s: S.scena.nome, t: 2.4 };
@@ -297,7 +319,7 @@ function salva() {
   try {
     localStorage.setItem(SALVA_CHIAVE, JSON.stringify({ scena: S.scena.id, px: S.px, py: S.py, costume: S.costume,
       cosmo: S.cosmo, stamina: S.stamina, settimana: S.settimana, anno: S.anno, nome: S.nome, aspetto: S.aspetto,
-      pgId: S.pgId }));
+      pgId: S.pgId, visita: S.visita || false }));
   } catch (e) {}
 }
 function leggi() {
@@ -398,8 +420,17 @@ const EFFETTI = {
     inModale(async () => { await aggiornaPG(); S.pg.is_knight ? apriAllenamento() : soldato() ? await apriServizio() : await apriPercorso(); });
   },
   __meditazione__() { if (!S.pg) { parla("Non oso."); return; } apriMeditazione(); },
+  __viaggio__() {
+    const mio = regnoPG(), vai = (id, visita) => { chiudiModale(); dissolvenza(() => { S.visita = visita; entraScena(id, arrivoScena(id)); }); };
+    const mete = [["Santuario di Atena", "colle_villaggio", null], ...Object.entries(REGNI).map(([k, r]) => [r.luogo, k + "_approdo", k])]
+      .filter(([, id]) => !S.scena || id !== S.scena.id);
+    apriModale({ titolo: "VIAGGIO", testo: "Dove vuoi andare?" + (mio ? `\n\nCasa tua è ${REGNI[mio].luogo}.` : ""),
+      bottoni: mete.map(([nome, id, k]) => ({ label: nome, colore: k === mio || (!k && !mio) ? COL.oroChiaro : null, fai: () => vai(id, k !== mio) }))
+        .concat([{ label: "Resta qui", fai: chiudiModale }]) });
+  },
   __taverna__() {
     if (!S.pg) { parla("Nessuno serve al bancone, per ora."); return; }
+    TAV.regno = S.scena.regno ? REGNI[S.scena.regno].divinita : "Athena";
     apriModale({ titolo: "TAVERNA", testo: "", bottoni: [] }); inModale(apriTaverna);
   },
   __missioni__() {
@@ -433,6 +464,7 @@ function azione(h, v) {
   guardaVerso(h);
   if (h.exitL && ["vai", "apri", "spingi", "usa"].includes(v)) { vaiScena(h.exitL); return; }
   const r = h[v];
+  if (typeof r === "function") { r(); return; }              // comparse: azioni dirette
   if (typeof r === "string" && r.startsWith("__")) { EFFETTI[r](); return; }
   parla(r || DEF[v]);
 }
@@ -464,10 +496,11 @@ cv.addEventListener("pointerdown", e => {
   if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
   if (testoClick()) return;
   if (S.occupato) return;
+  if (dentro(BOTTONE_AIUTO, p.x / U, p.y / U)) { apriAiuto(); return; }
   if (dentro({ x: 4, y: 4, w: 128, h: S.pg ? 38 : 27 }, p.x / U, p.y / U)) { apriScheda(); return; }   // clic sulle barre: scheda
   if (p.y < SH) {
     const h = hotspotA(p.x, p.y);
-    if (h) { const v = S.verbo || (h.exitL ? "vai" : "guarda"); S.verbo = null; eseguiVerbo(h, v); }
+    if (h) { const v = S.verbo || h.def || (h.exitL ? "vai" : "guarda"); S.verbo = null; eseguiVerbo(h, v); }
     else { S.verbo = null; camminaA(p.x, p.y); }
   } else {
     const ux = p.x / U, uy = p.y / U;
@@ -482,6 +515,7 @@ addEventListener("keydown", e => {
   if (MOD.attivo) return;
   if (e.key === "c" || e.key === "C") apriCreazione();          // C = cambia aspetto / personaggio
   if (e.key === "s" || e.key === "S") apriScheda();             // S = scheda del personaggio
+  if (e.key === "?" || e.key === "h" || e.key === "H") apriAiuto();   // ? / H = cosa posso fare
 });
 
 function adattaSchermo() {
@@ -538,13 +572,20 @@ function aggiorna(dt) {
   }
   if (S.banner.t > 0) S.banner.t -= dt;
   S.hover = null;
-  if (L) aggiornaLotta(dt);
+  if (L) aggiornaLotta(dt); else if (S.modo === "gioco") aggiornaComparse(dt);
   if (S.modo === "gioco" && S.mouse.dentro && S.mouse.y < SH && !S.occupato && !MOD.attivo && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
 }
 
 // ---------- disegno: mondo ----------
+const IN_CARICO = {};
+function caricaScena(id) {
+  if (!IN_CARICO[id]) IN_CARICO[id] = carica("assets/scene/" + MONDO[id].img).then(i => IMG.scene[id] = i);
+  return IN_CARICO[id];
+}
 function disegnaScena() {
-  const img = IMG.scene[S.scena.id], sy = S.scena.taglio * img.height / 768;
+  const img = IMG.scene[S.scena.id];
+  if (!img) { ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, SH); caricaScena(S.scena.id); return; }
+  const sy = S.scena.taglio * img.height / 768;
   ctx.drawImage(img, 0, sy, img.width, SH * img.width / W, 0, 0, W, SH);
 }
 // disegna un fotogramma con i piedi in (x, y), scala s (già moltiplicata per set.fattore)
@@ -662,12 +703,12 @@ function disegna() {
   mondo();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   disegnaScena();
-  if (L) disegnaCombattenti(); else if (D && S.modo === "difesa") disegnaDifesa(); else disegnaSprite();
+  if (L) disegnaCombattenti(); else if (D && S.modo === "difesa") disegnaDifesa(); else disegnaConComparse();
   if (S.debug) disegnaDebug();
   ui();
   ctx.font = FONT; ctx.textBaseline = "top";
   disegnaHUD();
-  if (L) disegnaRivaleHUD(); else if (D && S.modo === "difesa") disegnaDifesaHUD();
+  if (L) disegnaRivaleHUD(); else if (D && S.modo === "difesa") disegnaDifesaHUD(); else disegnaBottoneAiuto();
   if (S.banner.t > 0) {
     ctx.globalAlpha = Math.min(1, S.banner.t * 2);
     const w = ctx.measureText(S.banner.s).width + 12; box(Math.round((UW - w) / 2), 36, Math.round(w), 13);
@@ -1245,7 +1286,7 @@ async function preparaDifesa() {
 async function iniziaDifesa(corpo) {
   const bs = (await api(`/characters/${S.pgId}/defense/start`, corpo)).battle_state;
   const ritorno = { scena: S.scena.id, px: S.px, py: S.py, costume: S.costume };
-  entraScena("arena", [S.px, S.py], true);
+  entraScena(scenaArena(), [S.px, S.py], true);
   D = { bs, sets: {}, pos: {}, anim: {}, area: false, bersaglio: null, menu: "base", pagina: 0, occupato: false, fine: null, ritorno, log: [] };
   await setDifesa();
   S.costume = "armatura"; S.camm = null; S.anim = null; S.coda = []; S.testo = null; S.verso = 1;
@@ -1357,6 +1398,131 @@ function disegnaDifesaHUD() {
   testo(`Ondata ${b.wave_number}/${b.total_waves} · round ${b.round_number}`, 155, 18, COL.dim);
 }
 
+// ---------- comparse: personaggi visibili nelle scene ----------
+// taverna: chi siede ai tavoli e il taverniere; arena: gli sfidanti (Cavalieri); piazze e villaggi:
+// qualche passante. Sono cliccabili come gli oggetti (clic senza verbo = Parla).
+const COMP = { scena: null, lista: [], roster: null, giro: 0 };
+const BATTUTE = ["Bella giornata per allenarsi, vero?", "Hai sentito? All'arena c'è chi vince da settimane.",
+  "Non ho tempo, devo tornare al mio posto.", "Il signore di queste terre non ama i perditempo.",
+  "Dicono che in taverna si sentano le storie migliori.", "Il mio maestro diceva: il Cosmo non si spiega, si brucia.",
+  "Stai attento a chi sfidi. Qui nessuno perdona.", "Ci si vede in giro, guerriero."];
+async function rosterComparse() {
+  if (!COMP.roster) COMP.roster = await api("/roster");
+  return COMP.roster;
+}
+// punti lungo il fondo dell'area camminabile (frazioni della larghezza, a una profondità 0..1)
+function puntoScena(fx, fy) {
+  const P = S.scena.walk, [y0, y1] = estremiY(P), y = y0 + (y1 - y0) * fy, [xl, xr] = bordiA(y, P);
+  return [xl + (xr - xl) * fx, y];
+}
+async function nuovaComparsa(info, x, y, azioni) {
+  const set = await preparaRivale({ name: info.nome, armor_name: info.armor_name, divinity: info.divinity, faction: info.faction }, azioni.tunica ? "spar" : "arena");
+  return { nome: info.nome, set, x, y, tx: x, ty: y, verso: x < S.px ? 1 : -1, vaga: !!azioni.vaga, ...azioni };
+}
+async function popolaScena() {
+  const sc = S.scena, giro = ++COMP.giro;
+  COMP.scena = sc.id; COMP.lista = [];
+  if (!S.pg || !API.online || L || D) return;
+  const tipo = sc.tipo || { taverna: "taverna", arena: "arena", colle_villaggio: "approdo", piazza_grande_tempio: "approdo" }[sc.id];
+  if (!tipo || !["taverna", "arena", "approdo"].includes(tipo)) return;
+  const lista = [];
+  try {
+    const roster = await rosterComparse(), perArmatura = Object.fromEntries(roster.map(r => [r.armor_name, r]));
+    const divinita = sc.regno ? REGNI[sc.regno].divinita : "Athena";
+    const info = (armor, nome) => { const r = perArmatura[armor] || {}; return { nome: nome || r.npc_name || armor, armor_name: armor, divinity: r.divinity, faction: r.faction }; };
+    if (tipo === "taverna") {
+      const m = await api(`/characters/${S.pgId}/tavern-map/${encodeURIComponent(divinita)}`);
+      const parla = armor => () => { TAV.regno = divinita; apriModale({ titolo: "TAVERNA", testo: "", bottoni: [] }); inModale(() => apriConversazione(armor)); };
+      const seduti = m.tables.flatMap(t => t.occupants).slice(0, 4);
+      const fx = [0.3, 0.5, 0.7, 0.88];
+      for (let i = 0; i < seduti.length; i++) {
+        const [x, y] = puntoScena(fx[i], 0.05 + 0.1 * (i % 2));
+        lista.push(await nuovaComparsa(info(seduti[i].armor_name, seduti[i].npc_name), x, y, { parla: parla(seduti[i].armor_name),
+          guarda: `${seduti[i].npc_name}, ${seduti[i].armor_name}.` }));
+      }
+      const [bx, by] = puntoScena(0.08, 0.15);
+      lista.push(await nuovaComparsa({ nome: m.bartender.name, armor_name: "", divinity: "", faction: "" }, bx, by,
+        { parla: parla(m.bartender.armor_name), guarda: `${m.bartender.name}, il taverniere.`, tunica: true }));
+    } else if (tipo === "arena") {
+      if (!S.pg.is_knight) return;
+      const c = (await api(`/characters/${S.pgId}/arena/candidates?difficulty=medio`, {})).candidates.slice(0, 3);
+      for (let i = 0; i < c.length; i++) {
+        const o = c[i], [x, y] = puntoScena(0.2 + 0.3 * i, 0.02);
+        const sfida = () => apriModale({ titolo: o.name.toUpperCase(), testo: `${o.divinity}, ${o.faction}, livello ${o.armor_level}.\nVita ${o.vita_max}, Cosmo ${o.cosmo_max}.\n\n«Cerchi uno scontro?»`,
+          bottoni: [{ label: "Sfidalo", colore: COL.oroChiaro, fai: () => inModale(async () => {
+            const bs = (await api(`/characters/${S.pgId}/arena/opponent`, { opponent: o })).battle_state;
+            await iniziaLotta("arena", bs); chiudiModale(); }) }, { label: "Non ora", fai: chiudiModale }] });
+        lista.push(await nuovaComparsa({ nome: o.name, armor_name: o.armor_name, divinity: o.divinity, faction: o.faction }, x, y,
+          { parla: sfida, usa: sfida, guarda: `${o.name}: aspetta uno sfidante.` }));
+      }
+    } else {
+      const gente = roster.filter(r => r.divinity === divinita && r.npc_name && r.npc_status !== "training" && !r.claimed_by_knight_id);
+      for (let i = 0; i < Math.min(2, gente.length); i++) {
+        const r = gente[Math.floor(Math.random() * gente.length)], [x, y] = puntoScena(0.25 + 0.5 * i, 0.3 + 0.4 * Math.random());
+        lista.push(await nuovaComparsa(info(r.armor_name, r.npc_name), x, y, { vaga: true,
+          parla: () => parla(`«${BATTUTE[Math.floor(Math.random() * BATTUTE.length)]}»`), guarda: `${r.npc_name}, ${r.armor_name}.` }));
+      }
+    }
+  } catch (e) { console.warn("comparse:", e.message); }
+  if (giro === COMP.giro && COMP.scena === S.scena.id && !L && !D) COMP.lista = lista;
+}
+function aggiornaComparse(dt) {
+  for (const c of COMP.lista) {
+    if (c.vaga && Math.hypot(c.tx - c.x, c.ty - c.y) < 1 && Math.random() < dt * 0.25) [c.tx, c.ty] = puntoScena(0.1 + 0.8 * Math.random(), 0.1 + 0.8 * Math.random());
+    const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), v = 40 * dt;
+    if (d > 1) { c.verso = dx >= 0 ? 1 : -1; if (d <= v) { c.x = c.tx; c.y = c.ty; } else { c.x += dx / d * v; c.y += dy / d * v; } }
+    else if (!c.vaga) c.verso = S.px >= c.x ? 1 : -1;
+  }
+}
+function frameComparsa(c) {
+  const t = now();
+  if (Math.hypot(c.tx - c.x, c.ty - c.y) > 1) { const q = cicloCammina(c.set, "cammina"); return c.set.frames[q[Math.floor(t * 7) % q.length]]; }
+  return c.set.frames[c.set.pose.fermo[0]];
+}
+// le comparse come oggetti cliccabili: un rettangolo intorno alla figura
+function comparsaA(x, y) {
+  for (const c of [...COMP.lista].sort((a, b) => b.y - a.y)) {
+    const s = scalaA(c.y), w = 30 * s, h = ALT_RIF * s;
+    if (x >= c.x - w / 2 && x <= c.x + w / 2 && y >= c.y - h && y <= c.y + 4)
+      return { id: "comparsa", nome: c.nome, rl: [c.x - w / 2, c.y - h, w, h], appr: [c.x + (S.px < c.x ? -28 : 28) * s, c.y],
+               guarda: c.guarda, parla: c.parla, usa: c.usa, def: "parla" };
+  }
+  return null;
+}
+function disegnaConComparse() {
+  const tutti = COMP.scena === S.scena.id ? COMP.lista.map(c => ({ y: c.y, f: () => {
+    const s = scalaA(c.y); ombra(c.x, c.y, s); disegnaFigura(c.set, frameComparsa(c), c.x, c.y, s * c.set.fattore, c.verso); } })) : [];
+  tutti.push({ y: S.py, f: disegnaSprite });
+  tutti.sort((a, b) => a.y - b.y).forEach(o => o.f());
+}
+
+// ---------- "?": cosa posso fare adesso ----------
+function apriAiuto() {
+  const p = S.pg, r = regnoPG(), casa = r ? REGNI[r].luogo : "il Santuario di Atena";
+  const qui = S.scena.regno ? REGNI[S.scena.regno].luogo : "il Santuario di Atena";
+  const righeA = [`Sei a: ${S.scena.nome} (${qui}). Casa tua è ${casa}.`, "",
+    "Come si gioca: scegli un verbo in basso (Guarda, Parla, Usa…) e poi clicca su una cosa o una persona. Senza verbo, un clic guarda gli oggetti, parla con le persone e attraversa le uscite. Tasto S: la tua scheda.", ""];
+  if (!p) righeA.push("Prima crea il tuo personaggio (tasto C).");
+  else if (p.is_knight) righeA.push("Da Cavaliere puoi:",
+    "- Campo d'addestramento: usa i bersagli per il programma della settimana.",
+    "- Arena: gli sfidanti sono lì in piedi; parla con uno per sfidarlo.",
+    "- Sala del Signore: parla al trono per le missioni, usalo per la gerarchia.",
+    "- Taverna: parla con chi siede ai tavoli o con il taverniere.",
+    "- Alloggio: il letto per riposare, il baule per l'armatura, il tavolo per il diario.",
+    "- Al Santuario di Atena: la statua nel Tempio, per meditare.",
+    "- La strada in fondo al villaggio porta nelle altre terre.");
+  else if (p.apprentice_status === "soldier") righeA.push("Da Soldato Semplice: al campo d'addestramento trovi i turni di servizio (guardia, pattuglia, reclute), che danno denaro.");
+  else righeA.push("Da Apprendista: vai al campo d'addestramento e usa i bersagli. Lì il maestro ti guida, tappa dopo tappa, fino alla Prova Finale per conquistare l'armatura.",
+    "Nel frattempo puoi riposare nell'alloggio, parlare in taverna e tenere il diario.");
+  apriModale({ titolo: "COSA POSSO FARE?", testo: righeA.join("\n"), bottoni: [{ label: "Chiudi", fai: chiudiModale }] });
+}
+const BOTTONE_AIUTO = { x: 300, y: 34, w: 16, h: 12 };
+function disegnaBottoneAiuto() {
+  if (S.modo !== "gioco") return;
+  const b = BOTTONE_AIUTO, ov = S.mouse.dentro && dentro(b, S.mouse.x / U, S.mouse.y / U);
+  box(b.x, b.y, b.w, b.h, ov ? "#3a3016" : null); testo("?", b.x + 6, b.y + 3, COL.oroChiaro);
+}
+
 // ---------- combattimenti (arena, scontro di prova, Prova Finale) ----------
 // Le regole restano sul server (POST .../arena/declare|react|move|retreat): qui lo scontro
 // si disegna nella scena dell'arena, proiettando la griglia 10x10 del server sulla sabbia.
@@ -1422,7 +1588,7 @@ async function iniziaLotta(tipo, bs, intro) {
   const rivale = await preparaRivale(bs.opponent, tipo);
   const tecniche = await tecnichePG();
   const ritorno = { scena: S.scena.id, px: S.px, py: S.py, costume: S.costume };
-  entraScena("arena", [S.px, S.py], true);
+  entraScena(scenaArena(), [S.px, S.py], true);
   L = { tipo, bs, rivale, tecniche, log: [], menu: "base", pagina: 0, occupato: false, fine: null,
         ox: 0, oy: 0, otx: 0, oty: 0, overso: -1, oanim: null, raggio: null, ritorno };
   [L.ox, L.oy] = grigliaAMondo(bs.opponent_position);
@@ -1817,7 +1983,10 @@ async function confermaCreazione() {
   CR.inAttesa = false;
   inputNome.blur();
   S.modo = "gioco";
-  if (!S.scena) {
+  if (regnoPG() && (!S.scena || !S.scena.regno)) {
+    S.visita = false; entraScena(scenaCasa(), arrivoScena(scenaCasa()));
+    parla(`${REGNI[regnoPG()].luogo}. Qui comincia il mio addestramento.`);
+  } else if (!S.scena) {
     const t = SCENE[PARTENZA.scena].taglio || 0;
     entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]);
     parla("La piazza del Grande Tempio. Qui comincia il mio addestramento.");
@@ -1968,7 +2137,9 @@ caricaTutto().then(async () => {
   if (valido) {
     await costruisciCostumi();
     S.modo = "gioco";
-    if (s && MONDO[s.scena]) entraScena(s.scena, [s.px, s.py]);
+    S.visita = !!(s && s.visita);
+    if (s && MONDO[s.scena] && (MONDO[s.scena].regno || !regnoPG() || S.visita)) entraScena(s.scena, [s.px, s.py]);
+    else if (regnoPG()) entraScena(scenaCasa(), arrivoScena(scenaCasa()));
     else { const t = SCENE[PARTENZA.scena].taglio || 0; entraScena(PARTENZA.scena, [PARTENZA.pos[0] * K, (PARTENZA.pos[1] - t) * K]); }
   } else {
     // nessun personaggio: creazione; la partita salvata (se c'è) riprende dopo la conferma
@@ -1980,5 +2151,5 @@ caricaTutto().then(async () => {
 
 // hook per i test automatici
 window.__gioco = { S, MONDO, K, IMG, CR, RAW, API, MOD, vaiScena, entraScena, apriCreazione, confermaCreazione, apriScheda, EFFETTI,
-                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, TAV, apriTaverna, get D() { return D; }, preparaDifesa, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
+                   get L() { return L; }, MED, CAMPO, apriTecniche, apriMissioni, TAV, apriTaverna, get D() { return D; }, preparaDifesa, regnoPG, scenaArena, COMP, apriAiuto, apriMeditazione, apriDiario, apriGerarchia, apriServizio, sfidaArena, iniziaDaPercorso, grigliaAMondo, concludiLotta };
 })();

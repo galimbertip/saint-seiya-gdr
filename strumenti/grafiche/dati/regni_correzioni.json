@@ -1,0 +1,175 @@
+{
+ "_nota": "Correzioni allo schema comune di regni.py, per immagine (coordinate dell'originale 1376x768). Verificate sui fogli di controllo. Gli oggetti in alto a sinistra (sotto le barre) e in alto a destra (sotto il calendario) sono allungati verso il basso, fino al terreno davanti all'edificio, perché restino cliccabili.",
+ "30_isola_approdo": {
+  "alloggio": [
+   760,
+   290,
+   170,
+   120
+  ],
+  "palazzo": [
+   600,
+   150,
+   260,
+   140
+  ]
+ },
+ "36_inferi_approdo": {
+  "alloggio": [
+   380,
+   160,
+   200,
+   340
+  ],
+  "palazzo": [
+   575,
+   200,
+   290,
+   170
+  ]
+ },
+ "42_atlantide_approdo": {
+  "palazzo": [
+   690,
+   260,
+   300,
+   240
+  ]
+ },
+ "48_asgard_approdo": {
+  "alloggio": [
+   226,
+   228,
+   190,
+   260
+  ],
+  "palazzo": [
+   770,
+   148,
+   180,
+   100
+  ]
+ },
+ "54_olimpo_approdo": {
+  "alloggio": [
+   40,
+   230,
+   250,
+   280
+  ],
+  "palazzo": [
+   380,
+   150,
+   240,
+   330
+  ]
+ },
+ "60_sole_approdo": {
+  "alloggio": [
+   535,
+   290,
+   250,
+   170
+  ],
+  "palazzo": [
+   880,
+   148,
+   280,
+   90
+  ]
+ },
+ "66_luna_approdo": {
+  "palazzo": [
+   800,
+   290,
+   90,
+   120
+  ]
+ },
+ "84_saturno_approdo": {
+  "palazzo": [
+   740,
+   210,
+   190,
+   250
+  ]
+ },
+ "90_eris_approdo": {
+  "alloggio": [
+   555,
+   350,
+   130,
+   130
+  ],
+  "palazzo": [
+   865,
+   148,
+   165,
+   240
+  ]
+ },
+ "96_abisso_approdo": {
+  "walk": [
+   [
+    260,
+    640
+   ],
+   [
+    1000,
+    640
+   ],
+   [
+    950,
+    520
+   ],
+   [
+    330,
+    520
+   ]
+  ],
+  "alloggio": [
+   460,
+   330,
+   160,
+   150
+  ],
+  "viaggio": [
+   300,
+   640,
+   700,
+   40
+  ]
+ },
+ "97_abisso_campo_addestramento": {
+  "walk": [
+   [
+    250,
+    700
+   ],
+   [
+    1150,
+    700
+   ],
+   [
+    1080,
+    470
+   ],
+   [
+    280,
+    470
+   ]
+  ],
+  "terreno": [
+   300,
+   480,
+   760,
+   200
+  ],
+  "giu": [
+   420,
+   690,
+   540,
+   30
+  ]
+ }
+}

@@ -1,4 +1,4 @@
-SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.11.3
+SAINT SEIYA: SACRO IMPERIO - Avventura grafica (prototipo) - V.0.12.0
 
 Risoluzione: 640x400 (scena 640x288 + pannello). Interfaccia disegnata a 320x200 ingrandita 2x.
 Sfondi: assets/scene, 640x357 dagli originali Arena (strumenti/grafiche/sfondi.py); ogni scena
@@ -55,6 +55,20 @@ Collegamento al gioco vero: se l'avventura è aperta dal server del gioco (/avve
   - Diario: "Scrivi le origini" modifica l'abbozzo in cima; in taverna l'Osservatore (con
     abbastanza fama) segnala i PNG con affinità promettente
   - la vecchia interfaccia a schede non c'è più: /app porta qui
+  - REGNI: ogni divinità ha la sua terra con 6 stanze (villaggio, campo d'addestramento, alloggio,
+    taverna, arena, sala del signore): Isola della Regina Nera (Black Saint), Regno dei Morti (Hades),
+    Atlantide (Nettuno), Asgard (Odino), Olimpo (Zeus), Santuario del Sole (Apollo), Foresta della
+    Luna (Artemide), Campo di Marte (Ares), Tempio del Tempo (Crono), Fortezza di Saturno (Saturno),
+    Terra della Discordia (Eris), Abisso di Fuoco (Lucifero). Chi non è di Atena parte e vive lì
+    (dalla divinità della propria armatura); combattimenti nell'arena del regno; la taverna è quella
+    del regno. "Strada per altre terre" in fondo al villaggio (al Santuario: il Mare di nubi) =
+    viaggio verso qualunque terra.
+    Le scene si generano con strumenti/grafiche/regni.py (schema comune per stanza + correzioni in
+    dati/regni_correzioni.json; --sovrapponi per i fogli di controllo, --controlla per gli oggetti
+    coperti dai riquadri, --js per avventura/dati_regni.js). Sfondi: Arena 30..101.
+  - COMPARSE: in taverna chi siede ai tavoli e il taverniere (clic = conversazione), in arena tre
+    sfidanti in piedi (clic = sfida, solo Cavalieri), nei villaggi e in piazza un paio di passanti.
+  - "?" (pulsante sotto il calendario, o tasto H): cosa posso fare adesso
   Aperta senza server, l'avventura funziona come prima (tutto locale).
 
 Creazione del personaggio (alla prima partita, o in qualsiasi momento con il tasto C):
@@ -98,3 +112,4 @@ Versioni:
   V.0.11.1 creazione: solo armature libere (quelle già portate le rifiutava il server)
   V.0.11.2 scontro di prova e Prova Finale a colpi a segno (non finivano mai); compagno alla pari
   V.0.11.3 punteggio dei colpi a segno nel riquadro del rivale
+  V.0.12.0 le terre dei 12 regni (72 stanze), comparse in taverna/arena/villaggi, aiuto "?"

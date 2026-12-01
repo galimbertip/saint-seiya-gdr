@@ -26,7 +26,8 @@ const SCENE = {
       { id:"tempio", nome:"Grande Tempio", r:[790,25,300,185],
         guarda:"Il Grande Tempio, in cima alla rocca. Lassù si decide il destino del Santuario." },
       { id:"nubi", nome:"Mare di nubi", r:[0,260,450,508],
-        guarda:"Il Santuario sta sopra le nuvole, lontano da tutto." }
+        guarda:"Il Santuario sta sopra le nuvole, lontano da tutto. Da qui scende la strada per le altre terre.",
+        vai:"__viaggio__", usa:"__viaggio__" }
     ]
   },
 
