@@ -5,17 +5,22 @@
 // sono a piena risoluzione 640.
 (() => {
 "use strict";
-const W = 640, H = 400, SH = 288, K = 640 / 1376;     // mondo
-const U = 2, UW = W / U, UH = H / U, USH = SH / U;     // interfaccia (320x200, scena 144)
+const W = 640, SH = 288, K = 640 / 1376;               // mondo
+const U = 2, UW = W / U;                               // interfaccia: sempre larga 320
+// Disposizione: "orizzontale" (PC: 320x200, scena alta 144) o "verticale" (telefono in piedi:
+// l'interfaccia è alta quanto lo schermo, scena ingrandita Z volte, pulsanti da dito, testo doppio).
+let H = 400, UH = 200, USH = 144, VERT = false, Z = 1;
+const HUDV = 62;                                       // altezza del riquadro delle barre in verticale
 const ALT_RIF = 128;    // altezza in pixel (scala 1.0) del personaggio in posa ferma
 const FONT = '8px "Tiny5", monospace';
+const carattere = k => { ctx.font = k === 2 ? '16px "Tiny5", monospace' : FONT; };
 const cv = document.getElementById("schermo");
 const ctx = cv.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
 const COL = {
   oro: "#c9a227", oroChiaro: "#f3d36b", navy: "#0e1020", navy2: "#171a30",
-  testo: "#f4e7b2", dim: "#8d86a8", ciano: "#6fd3ff", verde: "#8fe08a", rosso: "#ff5a5a"
+  testo: "#f4e7b2", dim: "#a39cc0", spento: "#6f6a92", ciano: "#6fd3ff", verde: "#8fe08a", rosso: "#ff5a5a"
 };
 const VERBI = [["guarda","Guarda"],["parla","Parla"],["usa","Usa"],["prendi","Prendi"],
                ["apri","Apri"],["chiudi","Chiudi"],["spingi","Spingi"],["tira","Tira"]];
@@ -231,10 +236,19 @@ async function caricaTutto() {
 }
 function ui() { ctx.setTransform(U, 0, 0, U, 0, 0); }
 function mondo() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+// telecamera: in verticale la scena è più larga dello schermo e segue chi gioca (o i due rivali)
+const CAM = { x: 0, scena: null };
+function camera() {
+  const vista = W / Z, fuoco = L ? (S.px + L.ox) / 2 : D && S.modo === "difesa" ? W / 2 : S.px;
+  const meta = Math.max(0, Math.min(W - vista, fuoco - vista / 2));
+  if (CAM.scena !== S.scena || Math.abs(meta - CAM.x) < 0.5) CAM.x = meta; else CAM.x += (meta - CAM.x) * 0.12;
+  CAM.scena = S.scena;
+  ctx.setTransform(Z, 0, 0, Z, -Math.round(CAM.x * Z), 0);
+}
 function disegnaCaricamento(t) {
   mondo(); ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
   ui(); ctx.font = FONT; ctx.fillStyle = COL.testo; ctx.textBaseline = "top";
-  ctx.fillText(t, Math.round((UW - ctx.measureText(t).width) / 2), 96);
+  ctx.fillText(t, Math.round((UW - ctx.measureText(t).width) / 2), Math.round(UH / 2) - 4);
 }
 
 // ---------- geometria ----------
@@ -439,36 +453,40 @@ function azione(h, v) {
 
 // ---------- input ----------
 // pannello in coordinate interfaccia (320x200); la scena finisce a USH = 144
-const PANNELLO = {
-  verbi: VERBI.map((v, i) => ({ id: v[0], nome: v[1], x: 8 + Math.floor(i / 4) * 50, y: USH + 4 + (i % 4) * 13, w: 48, h: 12 }))
-};
+const PANNELLO = { verbi: VERBI.map(v => ({ id: v[0], nome: v[1] })) };
+// griglia 2 x 4 dei pulsanti grandi in basso (solo verticale) e riquadro del testo sopra
+function grigliaV() {
+  const y0 = USH + HUDV + 6, h = Math.max(40, Math.min(52, Math.floor((UH - y0 - 100) / 4) - 2)), yB = UH - 2 - 4 * (h + 2);
+  return { h, yB, testoY: y0, testoH: yB - 4 - y0, cella: i => ({ x: 4 + Math.floor(i / 4) * 157, y: yB + (i % 4) * (h + 2), w: 155, h }) };
+}
 function posMouse(e) {
   const r = cv.getBoundingClientRect();
-  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  return { x, y, mx: x / Z + CAM.x * (Z > 1 ? 1 : 0), my: y / Z };        // mx, my: punto nel mondo
 }
 const dentro = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 cv.addEventListener("contextmenu", e => e.preventDefault());
-cv.addEventListener("pointermove", e => { const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true }; });
+cv.addEventListener("pointermove", e => { const p = posMouse(e); S.mouse = { ...p, dentro: true, dito: e.pointerType === "touch" }; });
 cv.addEventListener("pointerleave", () => { S.mouse.dentro = false; });
 cv.addEventListener("pointerdown", e => {
   e.preventDefault();
   if (!S.caricato) return;
-  const p = posMouse(e); S.mouse = { x: p.x, y: p.y, dentro: true };
+  const p = posMouse(e); S.mouse = { ...p, dentro: true, dito: e.pointerType === "touch" };
   if (S.modo === "crea") { if (e.button === 0) creaClick(p.x / U, p.y / U); return; }
   if (S.modo !== "gioco" && S.modo !== "lotta" && S.modo !== "difesa") return;
   if (MOD.attivo) { if (e.button === 0) modaleClick(p.x / U, p.y / U); return; }
-  if (S.modo === "lotta") { if (e.button === 0) lottaClick(p.x / U, p.y / U, p.x, p.y); return; }
-  if (S.modo === "difesa") { if (e.button === 0) difesaClick(p.x / U, p.y / U, p.x, p.y); return; }
+  if (S.modo === "lotta") { if (e.button === 0) lottaClick(p.x / U, p.y / U, p.mx, p.my); return; }
+  if (S.modo === "difesa") { if (e.button === 0) difesaClick(p.x / U, p.y / U, p.mx, p.my); return; }
   if (e.button === 2) { S.verbo = null; return; }
   if (S.fade.dir !== 0) return;
-  if (S.debug) console.log("click sorgente", Math.round(p.x / K), Math.round(p.y / K + S.scena.taglio), "| mondo", p.x.toFixed(1), p.y.toFixed(1));
+  if (S.debug) console.log("click sorgente", Math.round(p.mx / K), Math.round(p.my / K + S.scena.taglio), "| mondo", p.mx.toFixed(1), p.my.toFixed(1));
   if (testoClick()) return;
   if (S.occupato) return;
-  if (dentro({ x: 4, y: 4, w: 128, h: S.pg ? 38 : 27 }, p.x / U, p.y / U)) { apriScheda(); return; }   // clic sulle barre: scheda
-  if (p.y < SH) {
-    const h = hotspotA(p.x, p.y);
+  if (dentro(VERT ? { x: 0, y: USH, w: UW, h: HUDV + 4 } : { x: 4, y: 4, w: 128, h: S.pg ? 38 : 27 }, p.x / U, p.y / U)) { apriScheda(); return; }   // clic sulle barre: scheda
+  if (p.my < SH) {
+    const h = hotspotA(p.mx, p.my);
     if (h) { const v = S.verbo || (h.exitL ? "vai" : "guarda"); S.verbo = null; eseguiVerbo(h, v); }
-    else { S.verbo = null; camminaA(p.x, p.y); }
+    else { S.verbo = null; camminaA(p.mx, p.my); }
   } else {
     const ux = p.x / U, uy = p.y / U;
     for (const b of PANNELLO.verbi) if (dentro(b, ux, uy)) { S.verbo = S.verbo === b.id ? null : b.id; return; }
@@ -485,12 +503,23 @@ addEventListener("keydown", e => {
 });
 
 function adattaSchermo() {
+  // mentre si scrive, la tastiera del telefono rimpicciolisce la finestra: la disposizione resta ferma
+  if (document.activeElement && document.activeElement.tagName === "INPUT" && VERT) return;
   const iw = innerWidth, ih = innerHeight;
-  let s = Math.floor(Math.min(iw / W, ih / H));
+  VERT = ih / iw >= 1.45;
+  H = VERT ? Math.round(W * ih / iw / 2) * 2 : 400;
+  UH = H / U;
+  Z = !VERT ? 1 : UH >= 640 ? 1.75 : UH >= 520 ? 1.5 : 1.25;
+  USH = SH / U * Z;
+  if (cv.height !== H) { cv.height = H; ctx.imageSmoothingEnabled = false; }
+  PANNELLO.verbi.forEach((b, i) => Object.assign(b, VERT ? grigliaV().cella(i)
+    : { x: 6 + Math.floor(i / 4) * 51, y: USH + 3 + (i % 4) * 13, w: 49, h: 12 }));
+  if (VERT) { cv.style.width = iw + "px"; cv.style.height = ih + "px"; return; }
+  let s = Math.floor(Math.min(iw / W, ih / H) * 2) / 2;      // anche a mezzi passi: i punti dell'interfaccia restano interi
   if (s < 1) s = Math.min(iw / W, ih / H); // schermi più piccoli di 640x400: scala frazionaria
   cv.style.width = Math.round(W * s) + "px"; cv.style.height = Math.round(H * s) + "px";
 }
-addEventListener("resize", adattaSchermo); adattaSchermo();
+addEventListener("resize", adattaSchermo); addEventListener("focusout", () => setTimeout(adattaSchermo, 300)); adattaSchermo();
 
 // ---------- aggiornamento ----------
 function seq(set, nome, ripiego) {
@@ -539,13 +568,100 @@ function aggiorna(dt) {
   if (S.banner.t > 0) S.banner.t -= dt;
   S.hover = null;
   if (L) aggiornaLotta(dt);
-  if (S.modo === "gioco" && S.mouse.dentro && S.mouse.y < SH && !S.occupato && !MOD.attivo && S.fade.dir === 0) S.hover = hotspotA(S.mouse.x, S.mouse.y);
+  if (S.modo === "gioco" && S.mouse.dentro && S.mouse.my < SH && !S.occupato && !MOD.attivo && S.fade.dir === 0) S.hover = hotspotA(S.mouse.mx, S.mouse.my);
 }
 
 // ---------- disegno: mondo ----------
 function disegnaScena() {
   const img = IMG.scene[S.scena.id], sy = S.scena.taglio * img.height / 768;
   ctx.drawImage(img, 0, sy, img.width, SH * img.width / W, 0, 0, W, SH);
+}
+// fuochi e lampade già presenti negli sfondi: [x, y, raggio, faville?] nel mondo
+const LUCI = {
+  colle_villaggio: [[260, 198, 42, 1], [423, 200, 42, 1], [292, 152, 26], [385, 150, 24], [302, 110, 16]],
+  tempio_athena_interno: [[98, 60, 48], [545, 60, 48], [184, 100, 32], [450, 100, 32], [225, 118, 22], [412, 118, 22]],
+  sala_grande_sacerdote: [[78, 112, 44], [563, 112, 44], [200, 142, 36], [465, 134, 36]],
+  scalinata_12_case: [[349, 230, 16]],
+  casa_oro_ingresso: [[242, 170, 46, 1], [420, 168, 42, 1]],
+  arena: [[133, 188, 46, 1], [506, 190, 46, 1], [338, 52, 28], [440, 57, 28]],
+  taverna: [[557, 162, 84, 1], [157, 30, 44], [475, 28, 44], [398, 53, 30], [319, 168, 24], [484, 205, 24]],
+  camera_personale: [[68, 102, 64]]
+};
+const ALONI = {};
+function alone(col) {                       // macchia di luce sfumata, preparata una volta per colore
+  if (ALONI[col]) return ALONI[col];
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32), [a, b, d] = hexRgb(col);
+  g.addColorStop(0, `rgba(${a},${b},${d},.85)`); g.addColorStop(0.4, `rgba(${a},${b},${d},.32)`); g.addColorStop(1, `rgba(${a},${b},${d},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (ALONI[col] = c);
+}
+function macchia(col, x, y, rx, ry, alfa) {
+  ctx.globalAlpha = Math.max(0, Math.min(1, alfa)); ctx.drawImage(alone(col), x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = 1;
+}
+function disegnaLuci() {
+  const t = now(), passo = Math.floor(t * 9);          // tremolio a scatti, come nei giochi a pixel
+  ctx.globalCompositeOperation = "lighter";
+  (LUCI[S.scena.id] || []).forEach(([x, y, rg, faville], i) => {
+    const v = 0.5 + 0.5 * Math.sin(passo * 1.7 + i * 2.3) * Math.sin(passo * 0.63 + i), q = rg * (0.92 + 0.16 * v);
+    macchia("#ff9a3c", x, y, q, q, 0.34 + 0.2 * v);
+    if (faville) for (let k = 0; k < 5; k++) {
+      const f = (t * 0.45 + k * 0.2 + i * 0.13) % 1;
+      ctx.globalAlpha = (1 - f) * 0.9; ctx.fillStyle = f < 0.4 ? "#ffe08a" : "#ff8a3c";
+      ctx.fillRect(Math.round(x + Math.sin(f * 7 + k * 2.1) * (3 + rg * 0.12)), Math.round(y - f * rg * 0.95), 2, 2);
+    }
+  });
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+}
+// Cosmo che brucia: alone e lingue di luce dietro la figura (piedi in x, y; s = scala)
+const COL_COSMO = "#5fc4ff";
+function auraCosmo(x, y, s, col, forza) {
+  const h = ALT_RIF * s, t = now(), n = 13;
+  macchia(col, x, y - h * 0.48, h * 0.55, h * 0.78, 0.95 * forza);
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1) * 2 - 1, f = (t * 1.5 + i * 0.37) % 1;
+    const bx = x + u * h * 0.34, by = y - f * h * 0.75, alt = h * (0.34 - 0.16 * Math.abs(u)) * (1 - f * 0.7);
+    ctx.globalAlpha = forza * (1 - f) * 0.85; ctx.fillStyle = i % 3 ? col : "#ffffff";
+    const w = Math.max(1, Math.round(3 * s * (1 - f) + 1));
+    ctx.fillRect(Math.round(bx - w), Math.round(by - alt), w * 2, Math.round(alt));
+    ctx.fillRect(Math.round(bx - w / 2), Math.round(by - alt * 1.5), w, Math.round(alt * 0.5));
+  }
+  ctx.globalAlpha = forza * 0.8; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  const giro = (t * 1.6) % 1;
+  ctx.beginPath(); ctx.ellipse(x, y, h * (0.2 + 0.25 * giro), h * (0.05 + 0.06 * giro), 0, 0, 7); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+const inCarica = a => !!a && a.tipo === "carica" && now() < a.fino;
+// colpo a segno: lampo e schegge che si allargano (p da 0 a 1)
+function impatto(x, y, s, col, p) {
+  if (p < 0 || p > 1) return;
+  const g = 58 * s;
+  macchia(col, x, y, g * (0.7 + p), g * (0.7 + p), 1 - p);
+  if (p < 0.35) macchia("#ffffff", x, y, g * 0.6, g * 0.6, 1);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2 + (i % 2) * 0.2, l = g * (i % 2 ? 0.75 : 1.15), d0 = l * p, w = Math.max(2, Math.round(5 * s * (1 - p)));
+    ctx.globalAlpha = 1 - p * p; 
+    for (let k = 0; k < 4; k++) { ctx.fillStyle = k > 1 ? "#ffffff" : col; ctx.fillRect(Math.round(x + Math.cos(a) * (d0 + k * w)), Math.round(y + Math.sin(a) * (d0 + k * w) * 0.8), w, w); }
+  }
+  ctx.globalAlpha = 1;
+}
+// onda di Cosmo dal pugno al bersaglio, poi l'impatto (p da 0 a 1)
+function colpoCosmo(a, b, s, col, p) {
+  const q = Math.min(1, p / 0.5), coda = Math.max(0, (p - 0.18) / 0.5), t = now();
+  if (coda < 1) {
+    const n = 26;
+    for (const [colore, sp, alfa] of [[col, 11, 0.55], [col, 7, 0.9], ["#ffffff", 3, 1]]) {
+      ctx.fillStyle = colore; ctx.globalAlpha = alfa;
+      for (let i = 0; i <= n; i++) {
+        const u = coda + (q - coda) * i / n, w = Math.max(1, sp * s * 1.5 * (0.15 + 0.85 * i / n));
+        const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u + Math.sin(u * 22 - t * 30) * 3 * s * (1 - i / n);
+        const passo = Math.abs(b[0] - a[0]) * Math.max(0, q - coda) / n + 2;
+        ctx.fillRect(Math.round(x - passo / 2), Math.round(y - w), Math.ceil(passo), Math.round(w * 2));
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (p < 0.5) { const x = a[0] + (b[0] - a[0]) * q, y = a[1] + (b[1] - a[1]) * q; macchia(col, x, y, 42 * s, 42 * s, 1); macchia("#ffffff", x, y, 20 * s, 20 * s, 1); }
+  }
+  impatto(b[0], b[1], s, col, (p - 0.45) / 0.55);
 }
 // disegna un fotogramma con i piedi in (x, y), scala s (già moltiplicata per set.fattore)
 function disegnaFigura(set, f, x, y, s, verso) {
@@ -564,12 +680,15 @@ function disegnaFigura(set, f, x, y, s, verso) {
   ctx.restore();
 }
 function ombra(x, y, sc) {
-  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath();
+  ctx.fillStyle = "rgba(10,4,20,.24)"; ctx.beginPath();
+  ctx.ellipse(Math.round(x), Math.round(y), ALT_RIF * 0.21 * sc + 4, ALT_RIF * 0.05 * sc + 2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(10,4,20,.34)"; ctx.beginPath();
   ctx.ellipse(Math.round(x), Math.round(y), ALT_RIF * 0.15 * sc + 3, ALT_RIF * 0.035 * sc + 1, 0, 0, 7); ctx.fill();
 }
 function disegnaSprite() {
   const set = IMG.sprite[S.costume], sc = scalaA(S.py);
   ombra(S.px, S.py, sc);
+  if (inCarica(S.anim)) auraCosmo(S.px, S.py, sc, COL_COSMO, 1);
   disegnaFigura(set, frameCorrente(), S.px, S.py, sc * set.fattore, S.verso);
 }
 function disegnaDebug() {
@@ -581,10 +700,42 @@ function disegnaDebug() {
 }
 
 // ---------- disegno: interfaccia (spazio 320x200) ----------
+// riquadro: bordo d'oro con luce in alto, ombra in basso, filo interno e borchie negli angoli
 function box(x, y, w, h, fill) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   ctx.fillStyle = fill || COL.navy; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = COL.oro;
-  ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
+  if (h > 24) {
+    ctx.fillStyle = "#2b2a52"; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 1, 1, h - 2);
+    ctx.fillStyle = "#080912"; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); ctx.fillRect(x + w - 2, y + 1, 1, h - 2);
+  }
+  ctx.fillStyle = COL.oro; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y, 1, h);
+  ctx.fillStyle = "#8a6c18"; ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x + w - 1, y, 1, h);
+  if (h > 24) for (const [a, b] of [[x, y], [x + w - 3, y], [x, y + h - 3], [x + w - 3, y + h - 3]]) {
+    ctx.fillStyle = COL.oro; ctx.fillRect(a, b, 3, 3); ctx.fillStyle = COL.oroChiaro; ctx.fillRect(a, b, 2, 2);
+  }
+}
+// pulsante in rilievo; righeT = scritte (una o più), o = {sopra, scelto, spento, colore, centro}
+function pulsante(x, y, w, h, righeT, o = {}) {
+  const acceso = (o.sopra && !S.mouse.dito) || o.scelto, lh = VERT ? 16 : 8;
+  ctx.fillStyle = o.spento ? "#131527" : acceso ? "#46381a" : "#20254a"; ctx.fillRect(x, y, w, h);
+  if (!o.spento) {
+    ctx.fillStyle = acceso ? COL.oroChiaro : "#434b8a"; ctx.fillRect(x, y, w, 1);
+    ctx.fillStyle = acceso ? COL.oro : "#30376a"; ctx.fillRect(x, y, 1, h);
+    ctx.fillStyle = acceso ? "#8a6c18" : "#0a0c1c"; ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x + w - 1, y, 1, h);
+  }
+  const col = o.spento ? COL.spento : acceso ? COL.oroChiaro : o.colore || COL.testo, y0 = y + Math.max(1, Math.round((h - righeT.length * lh) / 2)) + (VERT ? 0 : 1);
+  righeT.forEach((r, i) => testo(r, o.centro ? x + (w - ctx.measureText(r).width) / 2 : x + (VERT ? 8 : 4), y0 + i * lh, col));
+}
+// scritta sopra la scena, sempre leggibile
+function targhetta(righeT, x, y, col) {
+  const lh = VERT ? 16 : 8, w = Math.max(...righeT.map(r => ctx.measureText(r).width)) + 8;
+  ctx.fillStyle = "rgba(8,9,20,.82)"; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), righeT.length * lh + 4);
+  righeT.forEach((r, i) => testo(r, x + 4, y + 2 + i * lh, col));
+}
+function accorcia(s, maxw) {
+  if (ctx.measureText(s).width <= maxw) return s;
+  while (s && ctx.measureText(s + "…").width > maxw) s = s.slice(0, -1);
+  return s + "…";
 }
 function testo(s, x, y, col) { ctx.fillStyle = col || COL.testo; ctx.fillText(s, Math.round(x), Math.round(y)); }
 function righe(s, maxw) {
@@ -597,11 +748,44 @@ function righe(s, maxw) {
 }
 function barra(x, y, w, h, frac, c1, c2) {
   ctx.fillStyle = "#07080f"; ctx.fillRect(x, y, w, h);
-  const n = Math.floor(w / 6), pieni = Math.round(n * Math.max(0, Math.min(1, frac)));
-  for (let i = 0; i < n; i++) { ctx.fillStyle = i < pieni ? (i < n / 2 ? c1 : c2) : "#1b1d33"; ctx.fillRect(x + 1 + i * 6, y + 1, 5, h - 2); }
+  const n = Math.floor((w - 1) / 6), pieni = frac > 0 ? Math.max(1, Math.round(n * Math.min(1, frac))) : 0;
+  for (let i = 0; i < n; i++) {
+    const X = x + 1 + i * 6, on = i < pieni;
+    ctx.fillStyle = on ? c1 : "#1b1d33"; ctx.fillRect(X, y + 1, 5, h - 2);
+    if (!on) continue;
+    ctx.fillStyle = c2; ctx.fillRect(X, y + 1, 5, Math.max(1, Math.round((h - 2) * 0.4)));   // luce in alto
+    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(X, y + h - 2, 5, 1);                        // ombra in basso
+  }
 }
 const MESI = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
+// barre in verticale: riquadro largo sotto la scena, a destra calendario / rivale / ondata
+function disegnaHUDV() {
+  const y = USH + 2;
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, USH, UW, UH - USH);
+  box(2, y, UW - 4, HUDV);
+  const riga = (i, x, xb, w, nome, col, frac, c1, c2) => { testo(nome, x, y + 4 + i * 18, col); barra(xb, y + 6 + i * 18, w, 12, frac, c1, c2); };
+  riga(0, 8, 76, 85, "COSMO", COL.ciano, S.cosmo / S.cosmoMax, "#6a5acd", "#b9b4f2");
+  riga(1, 8, 76, 85, "STAMINA", COL.verde, S.stamina / S.staminaMax, "#3da35d", "#a6e68a");
+  if (S.pg) riga(2, 8, 76, 85, "VITA", COL.rosso, S.pg.vita_cur / S.pg.vita_max, "#b8342c", "#f08a6a");
+  ctx.fillStyle = "#2b2a52"; ctx.fillRect(166, y + 4, 1, HUDV - 8);
+  if (L) {
+    const o = L.bs.opponent;
+    testo(accorcia(o.name, 140), 172, y + 4, COL.oroChiaro);
+    riga(1, 172, 224, 91, "VITA", COL.rosso, o.vita_cur / o.vita_max, "#b8342c", "#f08a6a");
+    riga(2, 172, 224, 91, "COSMO", COL.ciano, o.cosmo_cur / o.cosmo_max, "#6a5acd", "#b9b4f2");
+    return;
+  }
+  if (D && S.modo === "difesa") {
+    righe(D.bs.setting, 140).slice(0, 2).forEach((r, i) => testo(r, 172, y + 4 + i * 16, COL.oroChiaro));
+    testo(accorcia(`Ondata ${D.bs.wave_number}/${D.bs.total_waves} · r. ${D.bs.round_number}`, 142), 172, y + 40, COL.dim); return;
+  }
+  const c = S.pg && S.pg.calendar;
+  testo(c ? `${c.day_of_month} ${MESI[c.month_index] || ""} ${c.year}` : `Sett. ${S.settimana}, anno ${S.anno}`, 172, y + 4, COL.testo);
+  if (c) testo(`ore ${String(c.hour).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`, 172, y + 20, COL.dim);
+  pulsante(172, y + 38, 138, 20, ["SCHEDA"], { colore: COL.oroChiaro, centro: true });
+}
 function disegnaHUD() {
+  if (VERT) { disegnaHUDV(); return; }
   box(4, 4, 128, S.pg ? 38 : 27);
   testo("COSMO", 9, 7, COL.ciano); barra(46, 7, 80, 7, S.cosmo / S.cosmoMax, "#6a5acd", "#b9b4f2");
   testo("STAMINA", 9, 18, COL.verde); barra(46, 18, 80, 7, S.stamina / S.staminaMax, "#3da35d", "#a6e68a");
@@ -619,18 +803,28 @@ function disegnaHUD() {
     testo("SETT. " + S.settimana, 263, 8, COL.testo); testo("ANNO " + S.anno, 263, 18, COL.dim);
   }
 }
+// riquadro del testo in verticale; se non ci sta col carattere grande, usa quello piccolo
+function finestraTestoV(intest, col, corpo) {
+  const g = grigliaV();
+  box(2, g.testoY, UW - 4, g.testoH);
+  if (intest) testo(accorcia(intest, 300), 10, g.testoY + 5, col);
+  if (!corpo) return;
+  const spazio = g.testoH - 28, r = righe(corpo, 300);
+  if (r.length * 16 <= spazio) { r.forEach((x, i) => testo(x, 10, g.testoY + 24 + i * 16, COL.testo)); return; }
+  carattere(1); righe(corpo, 300).slice(0, Math.floor(spazio / 9)).forEach((x, i) => testo(x, 10, g.testoY + 24 + i * 9, COL.testo)); carattere(2);
+}
 function disegnaPannello() {
   const Y = USH;                                   // il pannello occupa le righe 144..199
-  ctx.fillStyle = COL.navy; ctx.fillRect(0, Y, UW, UH - Y);
+  const yP = VERT ? Y + HUDV + 4 : Y;                // in verticale sopra ci sono le barre
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, yP, UW, UH - yP);
   ctx.fillStyle = COL.oro; ctx.fillRect(0, Y, UW, 1);
   const ux = S.mouse.x / U, uy = S.mouse.y / U;
   for (const b of PANNELLO.verbi) {
     const sel = S.verbo === b.id, ov = S.mouse.dentro && dentro(b, ux, uy);
-    ctx.fillStyle = sel ? "#3a3016" : COL.navy2; ctx.fillRect(b.x, b.y, b.w, b.h);
-    testo(b.nome, b.x + 4, b.y + 3, sel || ov ? COL.oroChiaro : COL.testo);
+    pulsante(b.x, b.y, b.w, b.h, [b.nome], { sopra: ov, scelto: sel, centro: VERT });
   }
   // finestra dialogo: intestazione + 5 righe
-  box(110, Y + 2, 124, 54);
+  if (!VERT) box(110, Y + 2, 124, 53);
   let intest = "", corpo = "", col = COL.dim;
   if (S.testo) {
     intest = S.testo.chi + ":"; col = COL.oroChiaro;
@@ -641,18 +835,23 @@ function disegnaPannello() {
     else if (h) intest = (h.exitL ? "Vai a " : "Guarda ") + h.nome;
     col = COL.ciano;
   }
+  if (VERT) { finestraTestoV(intest, col, corpo); return; }
   testo(intest, 115, Y + 5, col);
   if (corpo) righe(corpo, 114).slice(0, 5).forEach((r, i) => testo(r, 115, Y + 14 + i * 8, COL.testo));
   // inventario
-  box(240, Y + 2, 76, 54);
+  box(240, Y + 2, 76, 53);
   testo("INVENTARIO", 252, Y + 5, COL.dim);
-  for (let i = 0; i < 2; i++) { ctx.fillStyle = COL.navy2; ctx.fillRect(246 + i * 28, Y + 18, 24, 24); testo("+", 256 + i * 28, Y + 26, "#3b3a5a"); }
+  for (let i = 0; i < 2; i++) {                      // caselle incavate
+    const x = 246 + i * 28; ctx.fillStyle = "#070810"; ctx.fillRect(x, Y + 18, 24, 24);
+    ctx.fillStyle = "#3a407a"; ctx.fillRect(x, Y + 41, 24, 1); ctx.fillRect(x + 23, Y + 18, 1, 24);
+    ctx.fillStyle = "#14162c"; ctx.fillRect(x + 1, Y + 19, 22, 22);
+  }
   ctx.fillStyle = COL.oro;
   ctx.fillRect(303, Y + 21, 7, 2); ctx.fillRect(304, Y + 19, 5, 2); ctx.fillRect(305, Y + 17, 3, 2);
   ctx.fillRect(303, Y + 37, 7, 2); ctx.fillRect(304, Y + 39, 5, 2); ctx.fillRect(305, Y + 41, 3, 2);
 }
 function disegnaCursore() {
-  if (!S.mouse.dentro || S.fade.dir !== 0) return;
+  if (!S.mouse.dentro || S.mouse.dito || S.fade.dir !== 0) return;     // col dito il mirino non serve
   const x = Math.round(S.mouse.x / U), y = Math.round(S.mouse.y / U);
   ctx.fillStyle = S.hover ? COL.oroChiaro : COL.rosso;
   ctx.fillRect(x - 4, y, 3, 1); ctx.fillRect(x + 2, y, 3, 1); ctx.fillRect(x, y - 4, 1, 3); ctx.fillRect(x, y + 2, 1, 3);
@@ -661,19 +860,24 @@ function disegnaCursore() {
 function disegna() {
   mondo();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  camera();
   disegnaScena();
+  disegnaLuci();
   if (L) disegnaCombattenti(); else if (D && S.modo === "difesa") disegnaDifesa(); else disegnaSprite();
   if (S.debug) disegnaDebug();
   ui();
-  ctx.font = FONT; ctx.textBaseline = "top";
+  const k = VERT ? 2 : 1;
+  carattere(k); ctx.textBaseline = "top";
   disegnaHUD();
-  if (L) disegnaRivaleHUD(); else if (D && S.modo === "difesa") disegnaDifesaHUD();
+  if (L) disegnaRivaleHUD(); else if (D && S.modo === "difesa" && !VERT) disegnaDifesaHUD();
   if (S.banner.t > 0) {
     ctx.globalAlpha = Math.min(1, S.banner.t * 2);
-    const w = ctx.measureText(S.banner.s).width + 12; box(Math.round((UW - w) / 2), 36, Math.round(w), 13);
-    testo(S.banner.s, (UW - w) / 2 + 6, 40, COL.oroChiaro); ctx.globalAlpha = 1;
+    const w = Math.min(UW - 4, ctx.measureText(S.banner.s).width + 16), y = VERT ? 24 : 44;
+    box((UW - w) / 2, y, w, 6 + 8 * k); ctx.fillStyle = COL.oroChiaro;
+    for (const x of [(UW - w) / 2 - 2, (UW + w) / 2 - 1]) ctx.fillRect(Math.round(x), y + 1 + 4 * k, 3, 3);
+    testo(accorcia(S.banner.s, w - 12), (UW - w) / 2 + 8, y + (VERT ? 3 : 4), COL.oroChiaro); ctx.globalAlpha = 1;
   }
-  if (S.debug) testo(`src ${Math.round(S.mouse.x / K)},${Math.round(S.mouse.y / K + S.scena.taglio)}  [D=debug]`, 140, USH - 10, "#ffffff");
+  if (S.debug) testo(`src ${Math.round((S.mouse.mx || 0) / K)},${Math.round((S.mouse.my || 0) / K + S.scena.taglio)}  [D=debug]`, 140, USH - 10, "#ffffff");
   if (L) disegnaPannelloLotta(); else if (D && S.modo === "difesa") disegnaPannelloDifesa(); else disegnaPannello();
   ctx.fillStyle = COL.oro; ctx.fillRect(0, 0, UW, 1); ctx.fillRect(0, UH - 1, UW, 1); ctx.fillRect(0, 0, 1, UH); ctx.fillRect(UW - 1, 0, 1, UH);
   if (S.fade.v > 0) { ctx.fillStyle = `rgba(0,0,0,${S.fade.v})`; ctx.fillRect(0, 0, UW, UH); }
@@ -724,41 +928,66 @@ async function inModale(fn) {
 }
 function disegnaModale() {
   const m = MOD.attivo; if (!m) return;
-  ctx.fillStyle = "rgba(5,6,13,.6)"; ctx.fillRect(0, 0, UW, UH);
-  box(12, 8, 296, 186);
-  testo(m.titolo, 18, 12, COL.oroChiaro);
-  ctx.fillStyle = COL.oro; ctx.fillRect(18, 21, 284, 1);
-  // pulsanti: prima si calcolano le righe (dal basso), il testo usa lo spazio che resta
-  const misure = (m.bottoni || []).map(b => Math.round(ctx.measureText(b.label).width) + 10);
-  const pos = []; let x = 18, riga = 0;
-  misure.forEach(w => { if (x + w > 302) { x = 18; riga++; } pos.push([x, riga]); x += w + 4; });
-  const nRighe = misure.length ? riga + 1 : 0, yB = 180 - (nRighe - 1) * 14;
-  // campi di testo in basso (sopra i pulsanti): il testo si ferma prima
-  if (m.campi && m.campiInBasso) m.yCampo = yB - 18 - 22 * m.campi.length;
-  const fondo = m.campi && m.yCampo ? m.yCampo - 4 : yB - 14;
-  const righeTesto = Math.max(m.campi ? 1 : 3, Math.floor((fondo - 25) / 8));
+  const k = VERT ? 2 : 1, lh = 8 * k;
+  carattere(k);
+  ctx.fillStyle = "rgba(5,6,13,.68)"; ctx.fillRect(0, 0, UW, UH);
+  const bx = VERT ? 3 : 12, bw = UW - 2 * bx, x0 = bx + 6, x1 = bx + bw - 6, larg = x1 - x0;
+  // pulsanti: prima si calcolano le righe (dal basso), il testo usa lo spazio che resta.
+  // Le scritte lunghe vanno a capo dentro il pulsante; in verticale le righe riempiono la larghezza.
+  const gap = VERT ? 4 : 2, file = [];
+  for (const b of m.bottoni || []) {
+    const lin = righe(b.label, larg - 10 * k), w = Math.round(Math.max(...lin.map(r => ctx.measureText(r).width))) + (VERT ? 18 : 10);
+    const h = VERT ? Math.max(40, lin.length * 16 + 8) : 4 + 8 * lin.length;
+    let f = file[file.length - 1];
+    if (!f || f.w + 4 + w > larg) file.push(f = { w: -4, h: 0, b: [] });
+    f.b.push({ b, lin, w }); f.w += w + 4; f.h = Math.max(f.h, h);
+  }
   const linee = [];
-  for (const par of (m.testo || "").split("\n")) { if (!par) { linee.push(""); continue; } linee.push(...righe(par, 280)); }
+  for (const par of (m.testo || "").split("\n")) { if (!par) { linee.push(""); continue; } linee.push(...righe(par, larg - 4)); }
+  // il riquadro è alto quanto serve: al centro sul PC, in basso (vicino al pollice) in verticale
+  const tit = VERT ? righe(m.titolo, larg).slice(0, 2) : [m.titolo], alto = VERT ? UH - 6 : 186;
+  const serve = 34 * k + tit.length * 9 * k + linee.length * lh + file.reduce((a, f) => a + f.h + gap, 0);
+  const bh = Math.round(m.testa || m.disegna ? alto : Math.min(alto, Math.max(80 * k, serve)));
+  const by = VERT ? UH - 3 - bh : Math.round((UH - 12 - bh) / 2) + 7, yTit = by + 4;
+  box(bx, by, bw, bh);
+  ctx.fillStyle = "#1c1f40"; ctx.fillRect(bx + 3, by + 3, bw - 6, tit.length * 9 * k + 1);
+  tit.forEach((r, i) => testo(r, x0, yTit + i * 8 * k, COL.oroChiaro));
+  let y0 = yTit + tit.length * 9 * k;
+  ctx.fillStyle = COL.oro; ctx.fillRect(x0, y0, larg, 1); y0 += 4;
+  const yFine = by + bh - (VERT ? 6 : 2), yB = yFine - (file.length ? file.reduce((a, f) => a + f.h + gap, -gap) : 12 * k);
+  // campi di testo: in basso o in cima (in verticale sempre in cima, lontano dalla tastiera)
+  if (m.campi && VERT) { m.yCampo = y0; y0 += m.campi.length * 58; }
+  else if (m.campi && m.campiInBasso) m.yCampo = yB - 18 - 22 * m.campi.length;
+  MOD.bottoni = [];
+  let fondo = VERT ? yB - 20 : m.campi && m.yCampo ? m.yCampo - 4 : yB - 14;
+  if (m.testa) y0 = m.testa({ x0, x1, y: y0, k, lh, fondo });
+  let righeTesto = Math.max(m.campi || m.testa ? 1 : 3, Math.floor((fondo - y0) / lh));
+  if (VERT && linee.length > righeTesto) { fondo = yB - 46; righeTesto = Math.max(1, Math.floor((fondo - y0) / lh)); }
   const pagine = Math.max(1, Math.ceil(linee.length / righeTesto));
   m.pagina = Math.min(m.pagina, pagine - 1);
-  linee.slice(m.pagina * righeTesto, (m.pagina + 1) * righeTesto).forEach((r, i) => testo(r, 18, 25 + i * 8, COL.testo));
-  MOD.bottoni = [];
+  linee.slice(m.pagina * righeTesto, (m.pagina + 1) * righeTesto).forEach((r, i) => testo(r, x0, y0 + i * lh, COL.testo));
   if (m.disegna) m.disegna();
-  const bott = (x, y, label, fai, colore) => {
-    const w = Math.round(ctx.measureText(label).width) + 10, b = { x, y, w, h: 12, fai };
+  const bott = (x, y, w, h, lin, fai, colore) => {
+    const b = { x, y, w, h, fai };
     MOD.bottoni.push(b);
-    const ov = S.mouse.dentro && dentro(b, S.mouse.x / U, S.mouse.y / U);
-    ctx.fillStyle = ov ? "#3a3016" : COL.navy2; ctx.fillRect(b.x, b.y, b.w, b.h);
-    testo(label, x + 5, y + 2, colore || (ov ? COL.oroChiaro : COL.testo));
+    pulsante(x, y, w, h, lin, { sopra: S.mouse.dentro && dentro(b, S.mouse.x / U, S.mouse.y / U), colore, centro: true });
   };
   if (pagine > 1) {
-    testo(`${m.pagina + 1}/${pagine}`, 268, 12, COL.dim);
-    if (m.pagina > 0) bott(250, yB - 14, "<", () => m.pagina--);
-    if (m.pagina < pagine - 1) bott(286, yB - 14, ">", () => m.pagina++);
+    const num = `${m.pagina + 1}/${pagine}`;
+    if (VERT) testo(num, UW / 2 - ctx.measureText(num).width / 2, yB - 32, COL.dim); else testo(num, 268, yTit, COL.dim);
+    const [w, h, y] = VERT ? [72, 40, yB - 44] : [16, 12, yB - 14];
+    if (m.pagina > 0) bott(VERT ? x0 : x1 - 2 * w - 2, y, w, h, ["<"], () => m.pagina--);
+    if (m.pagina < pagine - 1) bott(x1 - w, y, w, h, [">"], () => m.pagina++);
   }
-  if (m.attesa) { testo("…", 18, yB, COL.dim); return; }
-  if (m.errore) testo(righe(m.errore, 220)[0], 18, yB - 12, COL.rosso);
-  (m.bottoni || []).forEach((b, i) => bott(pos[i][0], yB + pos[i][1] * 14, b.label, b.fai, b.colore));
+  if (m.attesa) { testo("…", x0, yB, COL.dim); return; }
+  if (m.errore) targhetta([accorcia(m.errore, VERT ? larg - 8 : 220)], x0, yB - (VERT ? 21 : 13), COL.rosso);
+  let y = yB;
+  for (const f of file) {
+    const extra = VERT ? Math.floor((larg - f.w) / f.b.length) : 0;
+    let x = x0;
+    for (const { b, lin, w } of f.b) { bott(x, y, w + extra, f.h, lin, b.fai, b.colore); x += w + extra + 4; }
+    y += f.h + gap;
+  }
 }
 function modaleClick(ux, uy) {
   if (MOD.attivo && MOD.attivo.attesa) return;
@@ -767,23 +996,56 @@ function modaleClick(ux, uy) {
 
 // scheda del personaggio
 const STATS = [["str", "Forza"], ["dex", "Destrezza"], ["con", "Costituzione"], ["tec", "Tecnica"], ["vol", "Volontà"]];
+// volto incorniciato (il ritratto della creazione), con lo sfondo del colore dato
+function cornice(img, x, y, w, h, scala, fondo) {
+  ctx.fillStyle = COL.oro; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = "#5a4812"; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = fondo || "#28305e"; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(x + 2, y + 2, w - 4, Math.round(h * 0.4));
+  if (!img) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 2, w - 4, h - 4); ctx.clip();
+  const iw = img.width * scala, ih = img.height * scala;
+  ctx.drawImage(img, x + Math.round((w - iw) / 2), y + 2 + Math.max(2, h - 4 - ih), iw, ih); ctx.restore();
+}
+// testa della scheda: volto, chi è, barre e caratteristiche
+function testaScheda({ x0, x1, y, k, lh }) {
+  const p = S.pg, fw = VERT ? 74 : 56, fh = fw, xt = x0 + fw + 8;
+  cornice(IMG.ritratto, x0, y, fw, fh, VERT ? 2 : 1.5, "#28305e");
+  let yt = y + 1;
+  const scrivi = (s, col) => righe(s, x1 - xt).slice(0, 3).forEach(r => { testo(r, xt, yt, col); yt += lh + (VERT ? 0 : 1); });
+  scrivi(p.formal_name.toUpperCase(), COL.oroChiaro);
+  scrivi(`${p.is_knight ? "Cavaliere" : soldato() ? "Soldato" : "Apprendista"} · livello ${p.player_level}${p.renown_title ? " · " + p.renown_title : ""}`, COL.ciano);
+  scrivi(`Armatura: ${p.armor_name}${p.armor ? " (" + p.armor.divinity + " - " + p.armor.faction + ")" : ""}`);
+  scrivi(`Maestro: ${p.master_name}`, COL.dim);
+  scrivi(`Compagni: ${p.companion1_name}, ${p.companion2_name}`, COL.dim);
+  y = Math.max(y + fh, yt) + 3;
+  ctx.fillStyle = "#3a3f6a"; ctx.fillRect(x0, y, x1 - x0, 1); y += 3;
+  const passo = VERT ? 18 : 9, meta = VERT ? x1 : x0 + 134, lb = VERT ? 116 : 38, y1 = y;
+  const riga = (x, xf, largNome, nome, col, val, frac, c1, c2) => {
+    const wv = Math.round(ctx.measureText(val).width);
+    testo(nome, x, y, col); testo(val, xf - wv, y, COL.testo);
+    barra(x + largNome, y + (VERT ? 3 : 0), xf - x - largNome - (VERT ? 72 : 40), VERT ? 11 : 7, frac, c1, c2); y += passo;
+  };
+  riga(x0, meta, lb, "Cosmo", COL.ciano, `${p.cosmo_cur}/${p.cosmo_max}`, p.cosmo_cur / p.cosmo_max, "#6a5acd", "#b9b4f2");
+  riga(x0, meta, lb, "Vita", COL.rosso, `${p.vita_cur}/${p.vita_max}`, p.vita_cur / p.vita_max, "#b8342c", "#f08a6a");
+  riga(x0, meta, lb, "Stamina", COL.verde, `${p.stamina}/100`, p.stamina / 100, "#3da35d", "#a6e68a");
+  testo(`Esperienza ${p.xp} · Fama ${p.renown}`, x0, y, COL.testo); y += passo;
+  testo(`Denaro ${p.denaro} · Età ${p.age}`, x0, y, COL.testo); y += passo;
+  const fine = y; if (!VERT) y = y1;
+  // caratteristiche: barre in proporzione alla più alta (almeno 20)
+  const mx = Math.max(20, ...STATS.map(([c]) => p[c] || 0));
+  for (const [c, n] of STATS) riga(VERT ? x0 : x0 + 148, x1, VERT ? lb : 58, n, COL.dim, String(p[c]), p[c] / mx, "#b08a1e", "#f3d36b");
+  y = Math.max(y, fine) + 1;
+  ctx.fillStyle = "#3a3f6a"; ctx.fillRect(x0, y, x1 - x0, 1);
+  return y + 3;
+}
 function apriScheda() {
   if (!S.pg) { apriModale({ titolo: "SCHEDA", testo: "Senza il server del gioco la scheda non è disponibile.", bottoni: [{ label: "Chiudi", fai: chiudiModale }] }); return; }
   const p = S.pg, sensi = Object.entries(p.senses || {}).filter(([, v]) => v).map(([k]) => k[0].toUpperCase() + k.slice(1));
   const tec = (p.techniques || []).map(t => `- ${t.name}${t.power ? " (potenza " + t.power + ")" : ""}`);
-  const t = [
-    `${p.formal_name}`, `${p.is_knight ? "Cavaliere" : "Apprendista"} · livello ${p.player_level} · ${p.renown_title || ""}`,
-    `Armatura: ${p.armor_name}${p.armor ? " (" + p.armor.divinity + " - " + p.armor.faction + ")" : ""}`,
-    `Maestro: ${p.master_name} · Compagni: ${p.companion1_name}, ${p.companion2_name}`,
-    "",
-    `Cosmo ${p.cosmo_cur}/${p.cosmo_max} · Vita ${p.vita_cur}/${p.vita_max} · Stamina ${p.stamina}`,
-    STATS.map(([k, n]) => `${n} ${p[k]}`).join(" · "),
-    `Esperienza ${p.xp} · Denaro ${p.denaro} · Fama ${p.renown}`,
-    `Età ${p.age} · ${p.calendar ? p.calendar.label : ""}`,
-    sensi.length ? `Sensi risvegliati: ${sensi.join(", ")}` : "",
-    "", "Tecniche:", ...(tec.length ? tec : ["(nessuna ancora: le insegna il maestro)"])
-  ].join("\n");
-  apriModale({ titolo: "SCHEDA DEL CAVALIERE", testo: t, bottoni: [
+  const t = [...(p.calendar ? [p.calendar.label] : []), ...(sensi.length ? [`Sensi risvegliati: ${sensi.join(", ")}`] : []),
+    "Tecniche:", ...(tec.length ? tec : ["(nessuna ancora: le insegna il maestro)"])].join("\n");
+  apriModale({ titolo: "SCHEDA DEL CAVALIERE", testa: testaScheda, testo: t, bottoni: [
     { label: "Aggiorna", fai: () => inModale(async () => { await aggiornaPG(); apriScheda(); }) },
     { label: "Diario", fai: () => apriDiario() },
     { label: "Tecniche", fai: () => inModale(() => apriTecniche()) },
@@ -883,17 +1145,19 @@ function attivaCampo(c) { CAMPO.attivo = c; inputCampo.maxLength = c.max; inputC
 function rilasciaCampo() { CAMPO.attivo = null; inputCampo.blur(); }
 // disegna i campi di MOD.attivo.campi a partire da y; ogni campo: {etichetta, valore, max}
 function disegnaCampi(y0) {
-  const m = MOD.attivo;
+  const m = MOD.attivo, k = VERT ? 2 : 1, x0 = VERT ? 9 : 18;
+  if (VERT) y0 = m.yCampo;
   m.campi.forEach((c, i) => {
-    const y = y0 + i * 22, att = CAMPO.attivo === c;
-    testo(c.etichetta, 18, y, COL.dim);
-    const r = { x: 18, y: y + 9, w: 284, h: 11, fai: () => attivaCampo(c) };
+    const y = y0 + i * (VERT ? 58 : 22), att = CAMPO.attivo === c;
+    testo(VERT ? accorcia(c.etichetta, 300) : c.etichetta, x0, y, COL.dim);
+    const r = { x: x0, y: y + 9 * k, w: UW - 2 * x0, h: VERT ? 36 : 11, fai: () => attivaCampo(c) };
     ctx.fillStyle = att ? "#22264a" : COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = att ? COL.oro : "#3a3f6a"; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
     let v = c.valore;
     while (v && ctx.measureText(v).width > r.w - 10) v = v.slice(1);
-    testo(v || (att ? "" : c.suggerimento || ""), r.x + 3, r.y + 2, v ? COL.testo : "#4a4868");
-    if (att && Math.floor(now() * 2) % 2 === 0) { ctx.fillStyle = COL.oroChiaro; ctx.fillRect(r.x + 4 + ctx.measureText(v).width, r.y + 2, 1, 7); }
+    const yt = r.y + (VERT ? 10 : 2);
+    testo(v || (att ? "" : c.suggerimento || ""), r.x + 3 * k, yt, v ? COL.testo : COL.spento);
+    if (att && Math.floor(now() * 2) % 2 === 0) { ctx.fillStyle = COL.oroChiaro; ctx.fillRect(r.x + 4 * k + ctx.measureText(v).width, yt, 1, 7 * k); }
     MOD.bottoni.push(r);
   });
 }
@@ -1042,11 +1306,15 @@ function disegnaMeditazione() {
     if (i >= MED.seq.length) { MED.fase = "input"; m.titolo = "ORA RIPRODUCILA"; }
     else if (i >= 0 && (t - MED.t0) % MED_PASSO < MED_PASSO * 0.7) acceso = MED.seq[i];
   } else if (t < MED.finoAcceso) acceso = MED.acceso;
-  testo(MED.fase === "mostra" ? "Osserva la sequenza degli impulsi." : `Impulsi: ${MED.input.length} di ${MED.seq.length}`, 18, 30, COL.dim);
+  const y0 = VERT ? Math.round(UH * 0.3) : 70;
+  testo(MED.fase === "mostra" ? "Osserva la sequenza degli impulsi." : `Impulsi: ${MED.input.length} di ${MED.seq.length}`, VERT ? 9 : 18, VERT ? 44 : 30, COL.dim);
   IMPULSI.forEach(([nome, c, cl], i) => {
-    const x = 50 + i * 60, y = 70, r = 20, on = acceso === i;
-    ctx.fillStyle = on ? cl : c; ctx.globalAlpha = on ? 1 : 0.55;
-    ctx.beginPath(); ctx.arc(x + r, y + r, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    const r = VERT ? 27 : 20, x = VERT ? 12 + i * 80 : 50 + i * 60, y = y0, on = acceso === i;
+    if (on) { macchia(c, x + r, y + r, r * 2, r * 2, 1); macchia(cl, x + r, y + r, r * 1.5, r * 1.5, 1); }
+    ctx.globalAlpha = on ? 1 : 0.72;
+    const g = ctx.createRadialGradient(x + r * 0.7, y + r * 0.6, 1, x + r, y + r, r);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.28, cl); g.addColorStop(0.7, c); g.addColorStop(1, "#0b0c1c");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + r, y + r, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     if (on) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.stroke(); }
     testo(nome, x + r - Math.round(ctx.measureText(nome).width / 2), y + 2 * r + 5, on ? COL.oroChiaro : COL.testo);
     if (MED.fase === "input" && !m.attesa) MOD.bottoni.push({ x, y, w: 2 * r, h: 2 * r + 14, fai: () => premiImpulso(i) });
@@ -1237,7 +1505,7 @@ async function preparaDifesa() {
               const k = scelti.indexOf(x.armor_name);
               if (k >= 0) scelti.splice(k, 1); else if (scelti.length < 2) scelti.push(x.armor_name);
               mostra(); } }))
-            .concat([{ label: "Inizia", colore: scelti.length === 2 ? COL.verde : "#4a4868", fai: () => { if (scelti.length === 2) inModale(() => iniziaDifesa({ mode: "selected", ally_armor_names: scelti })); } },
+            .concat([{ label: "Inizia", colore: scelti.length === 2 ? COL.verde : COL.spento, fai: () => { if (scelti.length === 2) inModale(() => iniziaDifesa({ mode: "selected", ally_armor_names: scelti })); } },
                      { label: "< Indietro", fai: () => preparaDifesa() }]) });
         mostra();
       }) }, { label: "< Missioni", fai: () => inModale(apriMissioni) }] });
@@ -1338,14 +1606,19 @@ function disegnaDifesa() {
       else f = set.frames[set.pose.fermo[0]];
     }
     ombra(x, y, s);
+    if (u.id === "player" && u.is_alive && inCarica(S.anim)) auraCosmo(x, y, s, COL_COSMO, 1);
     disegnaFigura(set, f, x, y, s * set.fattore, verso);
+    const colpito = u.id === "player" ? S.anim : D.anim[u.id];       // schegge su chi incassa
+    if (u.is_alive && colpito && colpito.tipo === "colpito") impatto(x, y - ALT_RIF * 0.6 * s, s, u.side === "enemies" ? "#ffd54f" : "#ff7043", (t - colpito.t0) / 0.5);
     if (!u.is_alive) continue;
     // barre sopra la testa; triangolo oro = turno, rosso = bersaglio
-    const top = y - ALT_RIF * s * 1.02 - 10, w = 40;
-    ctx.fillStyle = u.id === "player" ? COL.oro : "#05060d"; ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, 7);
-    ctx.fillStyle = "#b8342c"; ctx.fillRect(x - w / 2, top, w * Math.max(0, u.vita_cur) / u.vita_max, 2);
-    ctx.fillStyle = "#6a5acd"; ctx.fillRect(x - w / 2, top + 3, w * Math.max(0, u.cosmo_cur) / u.cosmo_max, 2);
-    const segno = (col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 5, top - 10); ctx.lineTo(x + 5, top - 10); ctx.lineTo(x, top - 4); ctx.fill(); };
+    const top = Math.round(y - ALT_RIF * s * 1.02 - 14), w = 40, xb = Math.round(x) - w / 2;
+    ctx.fillStyle = u.id === "player" ? COL.oro : "#05060d"; ctx.fillRect(xb - 2, top - 2, w + 4, 12);
+    ctx.fillStyle = "#1b1d33"; ctx.fillRect(xb, top, w, 8);
+    ctx.fillStyle = "#e0483c"; ctx.fillRect(xb, top, Math.round(w * Math.max(0, u.vita_cur) / u.vita_max), 4);
+    ctx.fillStyle = "#8f80f5"; ctx.fillRect(xb, top + 5, Math.round(w * Math.max(0, u.cosmo_cur) / u.cosmo_max), 3);
+    const segno = (col) => { const d = Math.round(Math.sin(t * 5) * 1.5);
+      for (const [c, g] of [["#05060d", 3], [col, 0]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 7 - g, top - 14 - g / 2 + d); ctx.lineTo(x + 7 + g, top - 14 - g / 2 + d); ctx.lineTo(x, top - 5 + g + d); ctx.fill(); } };
     if (u.id === cur && !D.fine) segno(COL.oroChiaro);
     else if (u.id === D.bersaglio || (D.area && u.side === "enemies")) segno(COL.rosso);
   }
@@ -1372,6 +1645,7 @@ function coloreElemento(tipo) {
   for (const [k, c] of Object.entries(COLORE_ELEMENTO)) if (t.includes(k)) return c;
   return "#ffd54f";
 }
+const DURATA_COLPO = 0.6;             // secondi: volo del colpo + impatto
 let L = null;                        // scontro in corso
 // x-estremi del poligono camminabile all'altezza y
 function bordiA(y, P) {
@@ -1460,7 +1734,7 @@ function esitoLotta(r) {
     if (mio) animazione("attacco", 0.5); else animaRivale("attacco", 0.5);
     const tipoDif = e.outcome === "hit" ? "colpito" : e.outcome === "blocked" ? "parata" : null;
     if (tipoDif) dopo(0.25, () => { if (L) mio ? animaRivale(tipoDif, 0.6) : animazione(tipoDif, 0.6); });
-    if (e.outcome !== "miss") L.raggio = { da: mio ? "p" : "o", col: coloreElemento(e.tech_type), fino: now() + 0.45 };
+    if (e.outcome !== "miss") L.raggio = { da: mio ? "p" : "o", col: coloreElemento(e.tech_type), t0: now(), fino: now() + DURATA_COLPO };
   }
   if (bs.pending_opponent_technique) {
     L.log.push(`Come rispondi a ${bs.pending_opponent_technique.name}?`);
@@ -1577,23 +1851,29 @@ function disegnaCombattenti() {
   let px = S.px, ox = L.ox;
   const min = 46 * (sp + so) / 2, dx = ox - px;
   if (Math.abs(dx) < min && Math.abs(L.oy - S.py) < 30) { const m = (px + ox) / 2, sgn = dx >= 0 ? 1 : -1; px = m - sgn * min / 2; ox = m + sgn * min / 2; }
-  const io = () => { ombra(px, S.py, sp); disegnaFigura(pset, frameCorrente(), px, S.py, sp * pset.fattore, S.verso); };
-  const lui = () => { ombra(ox, L.oy, so); disegnaFigura(L.rivale, frameRivale(), ox, L.oy, so * L.rivale.fattore, L.overso); };
+  const colpo = L.raggio && now() < L.raggio.fino ? L.raggio : null, forza = colpo ? Math.min(1, (colpo.fino - now()) * 3) : 0;
+  const io = () => { ombra(px, S.py, sp);
+    if (inCarica(S.anim)) auraCosmo(px, S.py, sp, COL_COSMO, 1); else if (colpo && colpo.da === "p") auraCosmo(px + S.verso * 16 * sp, S.py, sp, colpo.col, forza * 0.8);
+    disegnaFigura(pset, frameCorrente(), px, S.py, sp * pset.fattore, S.verso); };
+  const lui = () => { ombra(ox, L.oy, so);
+    if (inCarica(L.oanim)) auraCosmo(ox, L.oy, so, "#ff7a5a", 1); else if (colpo && colpo.da === "o") auraCosmo(ox + L.overso * 16 * so, L.oy, so, colpo.col, forza * 0.8);
+    disegnaFigura(L.rivale, frameRivale(), ox, L.oy, so * L.rivale.fattore, L.overso); };
   if (S.py < L.oy) { io(); lui(); } else { lui(); io(); }
-  if (L.raggio && now() < L.raggio.fino) {
-    const a = [px, S.py - ALT_RIF * 0.6 * sp], b = [ox, L.oy - ALT_RIF * 0.6 * so];
-    const [da, a2] = L.raggio.da === "p" ? [a, b] : [b, a];
-    ctx.globalAlpha = 0.85; ctx.strokeStyle = L.raggio.col; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(da[0], da[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke(); ctx.globalAlpha = 1;
+  if (colpo) {
+    // dal pugno di chi attacca al petto di chi riceve
+    const verso = ox >= px ? 1 : -1, mio = colpo.da === "p";
+    const a = mio ? [px + verso * 26 * sp, S.py - ALT_RIF * 0.7 * sp] : [ox - verso * 26 * so, L.oy - ALT_RIF * 0.7 * so];
+    const b = mio ? [ox - verso * 6 * so, L.oy - ALT_RIF * 0.66 * so] : [px + verso * 6 * sp, S.py - ALT_RIF * 0.66 * sp];
+    colpoCosmo(a, b, mio ? so : sp, colpo.col, 1 - (colpo.fino - now()) / DURATA_COLPO);
   }
 }
 function disegnaRivaleHUD() {
   const o = L.bs.opponent, bout = L.bs.bout;
+  if (VERT) { if (bout) targhetta([`Colpi: tu ${bout.hits_player} - ${bout.hits_opponent} (a ${bout.limit})`], 4, 4, COL.oroChiaro); return; }
   box(196, 4, 120, bout ? 49 : 38);
   // scontro di prova / Prova Finale: conta i colpi a segno, non la Vita
   if (bout) testo(`Colpi a segno: tu ${bout.hits_player} - ${bout.hits_opponent} (a ${bout.limit})`, 201, 40, COL.oroChiaro);
-  testo(o.name.length > 22 ? o.name.slice(0, 21) + "…" : o.name, 201, 7, COL.oroChiaro);
+  testo(accorcia(o.name, 110), 201, 7, COL.oroChiaro);
   testo("VITA", 201, 18, COL.rosso); barra(234, 18, 76, 7, Math.max(0, o.vita_cur) / o.vita_max, "#b8342c", "#f08a6a");
   testo("COSMO", 201, 29, COL.ciano); barra(234, 29, 76, 7, Math.max(0, o.cosmo_cur) / o.cosmo_max, "#6a5acd", "#b9b4f2");
 }
@@ -1630,34 +1910,34 @@ function bottoniLotta() {
 }
 function disegnaPannelloComandi(st, tutti, aiuto) {
   const Y = USH;
-  ctx.fillStyle = COL.navy; ctx.fillRect(0, Y, UW, UH - Y);
+  const yP = VERT ? Y + HUDV + 4 : Y;                // in verticale sopra ci sono le barre
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, yP, UW, UH - yP);
   ctx.fillStyle = COL.oro; ctx.fillRect(0, Y, UW, 1);
   LOTTA_BOT.length = 0;
-  const PER = 8, pagine = Math.max(1, Math.ceil(tutti.length / PER));
+  const PER = VERT && tutti.length > 8 ? 7 : 8, pagine = Math.max(1, Math.ceil(tutti.length / PER)), g = VERT ? grigliaV() : null;
   st.pagina = Math.min(st.pagina, pagine - 1);
   const vis = tutti.slice(st.pagina * PER, (st.pagina + 1) * PER);
   const ux = S.mouse.x / U, uy = S.mouse.y / U;
   vis.forEach((b, i) => {
-    const r = { x: 4 + Math.floor(i / 4) * 92, y: Y + 4 + (i % 4) * 13, w: 90, h: 12, fai: b.fai };
+    const r = { ...(VERT ? g.cella(i) : { x: 4 + Math.floor(i / 4) * 92, y: Y + 3 + (i % 4) * 13, w: 90, h: 12 }), fai: b.fai };
     const ov = b.fai && S.mouse.dentro && dentro(r, ux, uy);
-    ctx.fillStyle = ov ? "#3a3016" : COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h);
-    testo(b.label, r.x + 3, r.y + 3, !b.fai ? "#4a4868" : (ov ? COL.oroChiaro : (b.colore || COL.testo)));
+    pulsante(r.x, r.y, r.w, r.h, VERT ? righe(b.label, r.w - 12).slice(0, 2) : [b.label], { sopra: ov, spento: !b.fai, colore: b.colore, centro: VERT });
     if (b.fai) LOTTA_BOT.push(r);
   });
   if (pagine > 1) {
-    const r = { x: 188, y: Y + 4, w: 12, h: 51, fai: () => { st.pagina = (st.pagina + 1) % pagine; } };
-    ctx.fillStyle = COL.navy2; ctx.fillRect(r.x, r.y, r.w, r.h); testo(">", r.x + 3, r.y + 22, COL.oroChiaro); LOTTA_BOT.push(r);
+    const r = { ...(VERT ? g.cella(7) : { x: 188, y: Y + 3, w: 12, h: 51 }), fai: () => { st.pagina = (st.pagina + 1) % pagine; } };
+    pulsante(r.x, r.y, r.w, r.h, [VERT ? `Altro (${st.pagina + 1}/${pagine}) >` : ">"], { colore: COL.oroChiaro, centro: true }); LOTTA_BOT.push(r);
   }
-  if (st.occupato) testo("...", 8, Y + 22, COL.dim);
+  if (st.occupato) testo("...", 8, VERT ? g.yB + 10 : Y + 22, COL.dim);
   // cronaca: le ultime righe (clic = cronaca completa)
-  box(204, Y + 2, 112, 54);
-  const rl = [];
-  for (const m of st.log.slice(-6)) rl.push(...righe(m, 104));
-  const ult = rl.slice(-6);
-  ult.forEach((r, i) => testo(r, 208, Y + 6 + i * 8, i === ult.length - 1 ? COL.testo : COL.dim));
-  LOTTA_BOT.push({ x: 204, y: Y + 2, w: 112, h: 54, fai: () => apriModale({ titolo: "CRONACA DELLO SCONTRO", testo: st.log.join("\n"),
+  const q = VERT ? { x: 2, y: g.testoY, w: UW - 4, h: g.testoH } : { x: 204, y: Y + 2, w: 112, h: 53 }, lh = VERT ? 16 : 8, max = Math.floor((q.h - 5) / lh);
+  box(q.x, q.y, q.w, q.h);
+  const rl = [], msg = st.log.slice(-max);
+  msg.forEach((m, i) => rl.push(...righe(m, q.w - 10).map(r => [r, i === msg.length - 1])));   // l'ultimo fatto in chiaro
+  rl.slice(-max).forEach(([r, nuovo], i) => testo(r, q.x + (VERT ? 7 : 5), q.y + 4 + i * lh, nuovo ? COL.testo : COL.dim));
+  LOTTA_BOT.push({ ...q, fai: () => apriModale({ titolo: "CRONACA DELLO SCONTRO", testo: st.log.join("\n"),
     bottoni: [{ label: "Chiudi", fai: chiudiModale }] }) || (MOD.attivo.pagina = 999) });
-  if (aiuto) testo(aiuto, 6, Y - 9, COL.dim);
+  if (aiuto) { const ra = righe(aiuto, UW - 16); targhetta(ra, 4, Y - 4 - ra.length * lh - 2, COL.testo); }
 }
 function disegnaPannelloLotta() {
   disegnaPannelloComandi(L, bottoniLotta(), !L.fine && !L.occupato && !L.bs.pending_opponent_technique ? "Clic sulla sabbia per muoverti" : "");
@@ -1667,7 +1947,7 @@ function disegnaPannelloDifesa() {
   disegnaPannelloComandi(D, bottoniDifesa(), mio && !D.area ? "Clic su un nemico per sceglierlo come bersaglio" : "");
 }
 function lottaClick(ux, uy, mx, my) {
-  if (my < SH) { if (!L.fine && !L.occupato) muoviLotta(mx, my); return; }
+  if (my < SH && my >= 0) { if (!L.fine && !L.occupato) muoviLotta(mx, my); return; }
   for (const b of LOTTA_BOT) if (dentro(b, ux, uy)) { b.fai(); return; }
 }
 // inizio degli scontri: arena (Cavalieri) e percorso dell'Apprendista
@@ -1675,8 +1955,20 @@ function sfidaArena() {
   const chiudi = { label: "Chiudi", fai: chiudiModale };
   const scelta = async diff => {
     const c = (await api(`/characters/${S.pgId}/arena/candidates?difficulty=${diff}`, {})).candidates;
-    apriModale({ titolo: `SFIDANTI (${diff.toUpperCase()})`,
-      testo: c.map((o, i) => `${i + 1}. ${o.name}\n   ${o.divinity}, ${o.faction} · livello ${o.armor_level} · Vita ${o.vita_max} · Cosmo ${o.cosmo_max}`).join("\n"),
+    const volti = c.map(o => costruisciRitratto(aspettoRivale(o.name)));      // lo stesso volto che avrà nell'arena
+    const testa = ({ x0, x1, y, lh, fondo }) => {
+      const hr = Math.min(VERT ? 84 : 28, Math.floor((fondo - y) / c.length)), f = Math.min(hr - 2, VERT ? 60 : 26);
+      c.forEach((o, i) => {
+        const yr = y + i * hr, xt = x0 + f + 8, max = Math.max(3, Math.floor((hr - 2) / lh));
+        if (i % 2 === 0) { ctx.fillStyle = "#15182f"; ctx.fillRect(x0 - 2, yr, x1 - x0 + 4, hr - 1); }
+        cornice(volti[i], x0, yr, f, f, VERT ? 1.5 : 0.7, TINTA_DIVINITA[o.divinity] || "#28305e");
+        const larg = x1 - xt, chi = accorcia(`${i + 1}. ${o.name}`, larg);
+        const altre = [...righe(`${o.divinity}, ${o.faction} · livello ${o.armor_level}`, larg).slice(0, max - 2), `Vita ${o.vita_max} · Cosmo ${o.cosmo_max}`];
+        testo(chi, xt, yr + 1, COL.oroChiaro); altre.forEach((r, j) => testo(r, xt, yr + 1 + (j + 1) * lh, j === altre.length - 1 ? COL.dim : COL.testo));
+      });
+      return y + c.length * hr;
+    };
+    apriModale({ titolo: `SFIDANTI (${diff.toUpperCase()})`, testa, testo: "",
       bottoni: c.map((o, i) => ({ label: `Sfida ${i + 1}`, fai: () => inModale(async () => {
         const bs = (await api(`/characters/${S.pgId}/arena/opponent`, { opponent: o })).battle_state;
         await iniziaLotta("arena", bs); chiudiModale(); }) }))
@@ -1844,8 +2136,7 @@ function rigaScelta(y, etichetta, valore, chiave) {
     const b = { x, y, w: 9, h: 11, fai: () => { AZIONI_CR[chiave](d); aggiornaAnteprima(); } };
     CR.bottoni.push(b);
     const ov = S.mouse.dentro && dentro(b, S.mouse.x / U, S.mouse.y / U);
-    ctx.fillStyle = ov ? "#3a3016" : COL.navy2; ctx.fillRect(b.x, b.y, b.w, b.h);
-    testo(s, x + 2, y + 2, ov ? COL.oroChiaro : COL.testo);
+    pulsante(b.x, b.y, b.w, b.h, [s], { sopra: ov, centro: true });
   }
   const v = valore.length > 10 ? valore.slice(0, 10) : valore;
   testo(v, Math.round(xa + 9 + (xb - xa - 9 - ctx.measureText(v).width) / 2), y + 2, COL.testo);
@@ -1860,27 +2151,88 @@ function rigaColori(y, etichetta, lista, sel, imposta, ripiego) {
   });
   testo(lista[sel][0], 246, y + 11, COL.dim);
 }
-function disegnaCreazione() {
-  const t = now();
-  mondo();
-  ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
+// creazione in verticale: stanza in alto, sotto le scelte a righe alte da dito
+function disegnaCreazioneV(t) {
+  const nr = 9, hr = Math.max(42, Math.min(48, Math.floor((UH - 190) / nr))), yR = UH - nr * hr - 2, z = yR >= 230 ? 1.75 : yR >= 200 ? 1.5 : 1.25;
+  mondo(); ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
+  // inquadratura: dallo specchio al cerchio, con i piedi sempre visibili
+  const dx = 40, dy = Math.max(0, 336 - yR * U / z);
+  ctx.setTransform(z, 0, 0, z, -Math.round(dx * z), -Math.round(dy * z));
+  scenaCreazione(t);
+  ui(); carattere(2); ctx.textBaseline = "top"; CR.bottoni = [];
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, yR, UW, UH - yR); ctx.fillStyle = COL.oro; ctx.fillRect(0, yR, UW, 1);
+  const bot = (x, y, w, h, lin, fai, o) => { CR.bottoni.push({ x, y, w, h, fai }); pulsante(x, y, w, h, lin, { centro: true, ...o }); };
+  const cambia = (chiave, d) => () => { AZIONI_CR[chiave](d); aggiornaAnteprima(); };
+  // in alto: nuovo o già esistente
+  const lista = API.online && CR.lista.length, nome = lista ? (CR.sel < 0 ? "NUOVO CAVALIERE" : CR.lista[CR.sel].raw_name.toUpperCase()) : "CREA IL CAVALIERE";
+  box(lista ? 46 : 4, 3, lista ? 228 : 312, 36); testo(nome, 160 - ctx.measureText(nome).width / 2, 13, COL.oroChiaro);
+  if (lista) { bot(3, 3, 40, 40, ["<"], cambia("personaggio", -1)); bot(277, 3, 40, 40, [">"], cambia("personaggio", 1)); }
+  let i = 0;
+  const riga = etichetta => { const y = yR + 3 + i++ * hr; testo(etichetta, 7, y + Math.round((hr - 18) / 2), COL.dim); return y; };
+  const hb = hr - 2;
+  const scelta = (etichetta, valori, chiave) => {
+    const y = riga(etichetta);
+    bot(92, y, 42, hb, ["<"], cambia(chiave, -1)); bot(275, y, 42, hb, [">"], cambia(chiave, 1));
+    const lin = valori.map(v => accorcia(v, 136)); lin.forEach((v, j) => testo(v, 204 - ctx.measureText(v).width / 2, y + (hb - lin.length * 16) / 2 + j * 16, j ? COL.dim : COL.testo));
+  };
+  const colori = (etichetta, lis, sel, imposta, ripiego) => {
+    const y = riga(etichetta), passo = Math.floor(225 / lis.length);
+    lis.forEach(([, c], j) => {
+      const b = { x: 92 + j * passo, y, w: passo - 3, h: hb, fai: () => { imposta(j); aggiornaAnteprima(); } }; CR.bottoni.push(b);
+      ctx.fillStyle = j === sel ? COL.oroChiaro : "#05060d"; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = c || ripiego; ctx.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
+    });
+  };
+  const yn = riga("Nome"), attivo = document.activeElement === inputNome;
+  CR.bottoni.push({ x: 0, y: yn, w: UW, h: hb, fai: () => { if (CR.sel < 0) focusNome(); } });
+  ctx.fillStyle = attivo ? "#22264a" : COL.navy2; ctx.fillRect(92, yn, 225, hb); ctx.fillStyle = attivo ? COL.oro : "#3a3f6a"; ctx.fillRect(92, yn + hb - 1, 225, 1);
+  testo(S.nome || attivo ? S.nome + (attivo && Math.floor(t * 2) % 2 ? "_" : "") : "tocca e scrivi", 100, yn + (hb - 16) / 2, S.nome ? COL.testo : COL.dim);
+  const st = stiliCapelli(CR.sesso), rt = ritrattiSesso(CR.sesso), arm = armaturaCreazione();
+  scelta("Sesso", [CR.sesso === "M" ? "Uomo" : "Donna"], "sesso");
+  scelta("Capelli", [st[CR.stile % st.length].id.slice(2).replace(/_/g, " ")], "stile");
+  colori("Colore", COLORI_CAPELLI, CR.capelli, j => CR.capelli = j, "#3a1c14");
+  colori("Pelle", COLORI_PELLE, CR.pelle, j => CR.pelle = j, "#c8774f");
+  scelta("Volto", [`${CR.ritratto % rt.length + 1} di ${rt.length}`], "ritratto");
+  const nomeArm = arm ? arm.name.replace(/^(Cloth|Surplice|Scale|God Robe) (di |del |della |dell')?/, "") : "-";
+  if (!API.online) scelta("Armatura", [TENUTE_ANTEPRIMA[CR.tenuta][1]], "tenuta");
+  else if (CR.sel < 0) scelta("Destino", arm ? [nomeArm, arm.divinity] : ["-"], "destino");
+  else testo(accorcia(arm ? arm.name : "…", 220), 92, riga("Armatura") + (hb - 16) / 2, COL.testo);
+  if (API.online && CR.sel < 0 && CR.origini.length) scelta("Origine", [CR.origini[CR.origine].paese, "affinità: " + CR.origini[CR.origine].elemento], "origine");
+  else scelta("Posa", [POSE_ANTEPRIMA[CR.posa][1]], "posa");
+  bot(4, yR + 3 + i * hr, 312, hb - 2, [CR.sel >= 0 ? "CARICA" : S.scena ? "CONFERMA" : "INIZIA"], confermaCreazione, { scelto: true });
+  const err = CR.errore || CR.erroreServer;
+  if (err) targhetta(righe(err, 300).slice(0, 3), 4, 46, COL.rosso);
+  else if (CR.inAttesa) targhetta(["Preparo l'anteprima…"], 4, 46, COL.dim);
+  carattere(1); testo(VERSIONE, 5, yR - 11, COL.dim);
+}
+// stanza, ritratto nello specchio e anteprima animata (coordinate del mondo)
+function scenaCreazione(t) {
   ctx.drawImage(IMG.creazione, 0, 0, W, IMG.creazione.height);
-  ctx.fillStyle = "rgba(5,6,13,.35)"; ctx.fillRect(0, 0, W, H);
-  // ritratto nello specchio
+  ctx.fillStyle = "rgba(5,6,13,.3)"; ctx.fillRect(0, 0, W, IMG.creazione.height);
   if (CR.ritrattoImg) {
     const r = CR.ritrattoImg, s = 2;                       // ritratti larghi al massimo ~33 px
     const x = SPECCHIO.x + Math.round((SPECCHIO.w - r.width * s) / 2), y = SPECCHIO.y + 18;
     ctx.fillStyle = "rgba(20,14,30,.75)"; ctx.fillRect(x - 3, y - 3, r.width * s + 6, r.height * s + 6);
     ctx.drawImage(r, x, y, r.width * s, r.height * s);
   }
-  // anteprima animata
+  ctx.globalCompositeOperation = "lighter";                 // luce sul cerchio, per staccare la figura dal buio
+  macchia("#e8a850", PIEDI.x, PIEDI.y - 50, 90, 120, 0.5); macchia("#e8a850", PIEDI.x, PIEDI.y, 100, 26, 0.6);
+  ctx.globalCompositeOperation = "source-over";
   if (CR.set) {
     const [nome] = POSE_ANTEPRIMA[CR.posa];
     const L = nome === "fermo" ? CR.set.pose.fermo : (nome.endsWith("cammina") ? cicloCammina(CR.set, nome) : seq(CR.set, nome, "fermo"));
     const f = CR.set.frames[L[Math.floor((t - CR.t0) * (nome.endsWith("cammina") ? 8 : 3)) % L.length]];
     ombra(PIEDI.x, PIEDI.y, 1);
+    if (nome === "carica") auraCosmo(PIEDI.x, PIEDI.y, 1, COL_COSMO, 1);
     disegnaFigura(CR.set, f, PIEDI.x, PIEDI.y, CR.set.fattore, 1);
   }
+}
+function disegnaCreazione() {
+  const t = now();
+  if (VERT) { disegnaCreazioneV(t); return; }
+  mondo();
+  ctx.fillStyle = "#05060d"; ctx.fillRect(0, 0, W, H);
+  scenaCreazione(t);
   // pannello
   ui(); ctx.font = FONT; ctx.textBaseline = "top";
   CR.bottoni = [];
@@ -1928,7 +2280,7 @@ function disegnaCreazione() {
   const bi = { x: 226, y: 180, w: 68, h: 13, fai: confermaCreazione };
   CR.bottoni.push(bi);
   const ov = S.mouse.dentro && dentro(bi, S.mouse.x / U, S.mouse.y / U);
-  box(bi.x, bi.y, bi.w, bi.h, ov ? "#3a3016" : COL.navy2);
+  box(bi.x, bi.y, bi.w, bi.h, ov ? "#6a5420" : "#46381a");
   const lab = CR.sel >= 0 ? "CARICA" : S.scena ? "CONFERMA" : "INIZIA";
   testo(lab, Math.round(bi.x + (bi.w - ctx.measureText(lab).width) / 2), bi.y + 3, COL.oroChiaro);
   const err = CR.errore || CR.erroreServer;
