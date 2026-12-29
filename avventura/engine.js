@@ -30,7 +30,7 @@ const DEF = {
   usa: "Non saprei come usarlo.", prendi: "Non mi serve.", apri: "Non si apre.",
   chiudi: "È già chiuso.", spingi: "Non si muove.", tira: "Non si muove."
 };
-const VERSIONE = "V.0.11.3";        // versione del prototipo avventura (V.maggiore.minore.patch)
+const VERSIONE = "V.0.12.0";        // versione del prototipo avventura (V.maggiore.minore.patch)
 // Costumi del protagonista: gruppo di sprite per sesso (assets/personaggi/<gruppo>) e tinte
 // runtime per materiale (le tavolozze degli atlanti hanno pelle/metallo/altro).
 const COSTUMI = {
